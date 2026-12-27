@@ -1,9 +1,11 @@
 import mongoose from "mongoose";
+import { tenantPlugin } from "../utils/tenant.js";
 
 /** The farm's own details. There is only ever one of these. */
 const schema = new mongoose.Schema(
   {
-    key: { type: String, default: "farm", unique: true },
+    farmId: { type: mongoose.Schema.Types.ObjectId, required: true },
+    key: { type: String, default: "farm" },
     farmName: { type: String, default: "Sandhu Farm" },
     ownerName: String,
     phone: String,
@@ -12,5 +14,7 @@ const schema = new mongoose.Schema(
   },
   { timestamps: true },
 );
+schema.plugin(tenantPlugin);
+schema.index({ farmId: 1, key: 1 }, { unique: true });
 
 export const Setting = mongoose.model("Setting", schema);

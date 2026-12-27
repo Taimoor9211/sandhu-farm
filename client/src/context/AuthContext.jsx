@@ -1,8 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { api, forgetCopies, getSession, onSessionExpired, setSession, unreachable } from "@/lib/api";
 import { setLocked } from "@/lib/lock";
-import { isOnline, setOnline } from "@/lib/network";
-import { flush } from "@/lib/offlineQueue";
+import { isOnline, onNetworkChange, setOnline } from "@/lib/network";
+import { flush, setQueueTenant } from "@/lib/offlineQueue";
 import { checkPin, rememberPin, updateKnownUser } from "@/lib/secrets";
 
 const AuthContext = createContext(null);
@@ -17,7 +17,9 @@ export function AuthProvider({ children }) {
   const [phase, setPhase] = useState("loading");
   const [session, setSessionState] = useState(null);
   const [ended, setEnded] = useState(null);
+
   const keep = useCallback((s) => {
+    if (s?.user?.farmId) setQueueTenant(s.user.farmId, s.user.email);
     setSession(s);
     setSessionState(s);
   }, []);
@@ -34,6 +36,7 @@ export function AuthProvider({ children }) {
 
   const accept = useCallback(
     (res) => {
+      forgetCopies();
       keep({ token: res.token, expiresAt: res.expiresAt, user: res.user });
       setLocked(false);
       setEnded(null);
@@ -82,6 +85,17 @@ export function AuthProvider({ children }) {
       document.removeEventListener("visibilitychange", wake);
     };
   }, [phase, session?.expiresAt, signOut]);
+
+  useEffect(
+    () =>
+      onNetworkChange(() => {
+        const current = getSession();
+        if (isOnline() && current?.token && !current.user?.farmId) {
+          api.get("/auth/me").then((user) => keep({ ...getSession(), user })).catch(() => {});
+        }
+      }),
+    [keep],
+  );
 
   const value = useMemo(() => {
     const user = session?.user ?? null;

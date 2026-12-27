@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { tenantPlugin } from "../utils/tenant.js";
 
 /**
  * A khaata: one kind of spending the farm keeps an account of (khal, diesel, khaad, bijli...).
@@ -7,6 +8,7 @@ import mongoose from "mongoose";
  */
 const schema = new mongoose.Schema(
   {
+    farmId: { type: mongoose.Schema.Types.ObjectId, required: true },
     name: { type: String, required: true, trim: true, maxlength: 60 },
     urdu: { type: String, trim: true, maxlength: 60 },
     icon: { type: String, default: "wallet" },
@@ -20,6 +22,7 @@ const schema = new mongoose.Schema(
   },
   { timestamps: true },
 );
-schema.index({ name: 1 }, { unique: true, collation: { locale: "en", strength: 2 } });
+schema.plugin(tenantPlugin);
+schema.index({ farmId: 1, name: 1 }, { unique: true, collation: { locale: "en", strength: 2 } });
 
 export const Category = mongoose.model("Category", schema);

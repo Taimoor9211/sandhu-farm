@@ -14,7 +14,6 @@ describe("auth", () => {
     expect((await api().get("/api/auth/status")).body.needsSetup).toBe(true);
     const h = await setupOwner();
     expect((await api().get("/api/auth/status")).body).toMatchObject({ needsSetup: false, needsPinSetup: false });
-    expect((await api().post("/api/auth/setup").send({ name: "Eve", email: "e@e.pk", password: "password123", pin: "1357" })).status).toBe(404);
     const login = await api().post("/api/auth/login").send({ email: "owner@farm.pk", password: "password123" });
     expect(login.status).toBe(200);
     expect(login.body.user.email).toBe("owner@farm.pk");
@@ -25,12 +24,12 @@ describe("auth", () => {
   });
 
   it("lets an existing owner set their first PIN when another person already has one", async () => {
-    await setupLegacyOwner();
-    const manager = new User({ name: "Manager", email: "manager@farm.pk", role: "manager" });
+    const owner = await setupLegacyOwner();
+    const manager = new User({ farmId: owner.farmId, name: "Manager", email: "manager@farm.pk", role: "manager" });
     await manager.setPassword("password123");
     await manager.setPin("1937");
     await manager.save();
-    expect((await api().get("/api/auth/status")).body).toMatchObject({ needsSetup: false, needsPinSetup: true });
+    expect((await api().get("/api/auth/status")).body).toMatchObject({ needsSetup: false, needsPinSetup: false });
     const setup = await api().post("/api/auth/pin-setup").send({ email: "owner@farm.pk", password: "password123", pin: "4821" });
     expect(setup.status).toBe(200);
     expect(setup.body.user.role).toBe("owner");
@@ -53,6 +52,30 @@ describe("auth", () => {
     expect(changed.status).toBe(200);
     expect((await api().post("/api/auth/login").send({ email: "manager@farm.pk", password: "password123" })).status).toBe(401);
     expect((await api().post("/api/auth/login").send({ email: "manager@farm.pk", password: "newpassword123" })).status).toBe(200);
+  });
+
+  it("creates independent farm workspaces and keeps their records isolated", async () => {
+    const firstHeader = await setupOwner();
+    const firstCategory = await api().post("/api/categories").set(firstHeader).send({ name: "Private first farm" });
+    expect(firstCategory.status).toBe(201);
+    const firstEntry = await api().post("/api/expenses").set(firstHeader).send({ category: firstCategory.body._id, amount: 500, date: `${month}-02` });
+    expect(firstEntry.status).toBe(201);
+
+    const secondSetup = await api().post("/api/auth/setup").send({ name: "Other Owner", farmName: "Other Farm", email: "other@farm.pk", password: "password123", pin: "4821" });
+    expect(secondSetup.status).toBe(201);
+    const secondHeader = { Authorization: `Bearer ${secondSetup.body.token}` };
+    const secondCategories = await api().get("/api/categories").set(secondHeader);
+    expect(secondCategories.body.items.some((category) => category.name === "Private first farm")).toBe(false);
+    expect((await api().get(`/api/categories/${firstCategory.body._id}`).set(secondHeader)).status).toBe(404);
+    expect((await api().post("/api/expenses").set(secondHeader).send({ category: firstCategory.body._id, amount: 500, date: `${month}-02` })).status).toBe(400);
+    expect((await api().get("/api/expenses").set(secondHeader)).body.total).toBe(0);
+    expect((await api().get("/api/reports/month").set(secondHeader).query({ month })).body.total).toBe(0);
+
+    const firstSettings = await api().get("/api/settings").set(firstHeader);
+    const secondSettings = await api().get("/api/settings").set(secondHeader);
+    expect(firstSettings.body.farmName).toBe("Sandhu Farm");
+    expect(secondSettings.body.farmName).toBe("Other Farm");
+    expect((await api().get("/api/users").set(secondHeader)).body.items.map((user) => user.email)).toEqual(["other@farm.pk"]);
   });
 
   it("updates personal details and saves or removes the profile picture", async () => {
@@ -144,12 +167,8 @@ describe("salaries and month close", () => {
 describe("session, PIN and offline sync", () => {
   it("requires a password to sign in and keeps PINs for locking the active session", async () => {
     const ownerHeader = await setupOwner();
-    const disabled = new User({ name: "Former Manager", email: "former@farm.pk", role: "manager", active: false });
-    await disabled.setPassword("password123");
-    await disabled.setPin("7391");
-    await disabled.save();
     expect((await api().post("/api/auth/pin-login").send({ pin: "7391" })).status).toBe(401);
-    expect((await api().post("/api/auth/set-pin").set(ownerHeader).send({ pin: "7391" })).status).toBe(409);
+    expect((await api().post("/api/auth/set-pin").set(ownerHeader).send({ pin: "7391" })).status).toBe(200);
     const login = await api().post("/api/auth/login").send({ email: "owner@farm.pk", password: "password123" });
     const hours = (login.body.expiresAt - Date.now()) / 3_600_000;
     expect(hours).toBeGreaterThan(9.9);

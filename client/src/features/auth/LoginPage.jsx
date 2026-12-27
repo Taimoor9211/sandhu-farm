@@ -32,6 +32,7 @@ export function LoginPage() {
   const isPinSetup = phase === "pinSetup";
   const isSignedOut = phase === "signedOut";
   const [form, setForm] = useState({ name: "", farmName: "Sandhu Farm", email: "", password: "", pin: "", pinConfirm: "" });
+  const [creating, setCreating] = useState(false);
   const [show, setShow] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -47,7 +48,7 @@ export function LoginPage() {
     }
     setBusy(true);
     try {
-      if (isSetup) await setup({ name: form.name, farmName: form.farmName, email: form.email, password: form.password, pin: form.pin });
+      if (createAccount) await setup({ name: form.name, farmName: form.farmName, email: form.email, password: form.password, pin: form.pin });
       else await setupPin({ email: form.email, password: form.password, pin: form.pin });
     } catch (err) {
       setError(Object.values(err.fields ?? {})[0] ?? err.message);
@@ -69,7 +70,7 @@ export function LoginPage() {
     }
   };
 
-  const enrollment = isSetup || isPinSetup;
+  const createAccount = isSetup || (isSignedOut && creating);
   const pinProps = (key) => ({
     type: "password",
     inputMode: "numeric",
@@ -82,33 +83,33 @@ export function LoginPage() {
   });
 
   return (
-    <main className="app-bg lock-screen fixed inset-0 z-[100] flex flex-col items-center justify-center overflow-y-auto px-5 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+    <main className="app-bg lock-screen fixed inset-0 z-[100] flex flex-col items-center overflow-y-auto px-5 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
       <div className="my-auto w-full max-w-[360px] shrink-0">
         <div className="relative mx-auto size-32">
           <img src="/sandhu-farm-logo.png" alt="Sandhu Farm" className="size-full object-contain" />
         </div>
         <h1 className="mt-4 text-center text-[22px] font-bold tracking-[-0.02em]">
-          {isSetup ? "Set up your farm" : isPinSetup ? "Set the first PIN" : "Welcome back"}
+          {createAccount ? "Create your farm account" : isPinSetup ? "Set the first PIN" : "Welcome back"}
         </h1>
         <p className="mt-1 text-center text-[13.5px] text-muted-foreground">
-          {isSetup
-            ? "First time here: make the owner's account and choose a PIN."
+          {createAccount
+            ? "Create a private farm workspace with your own owner account."
             : isPinSetup
               ? "The farm owner needs to verify once and choose a PIN. PINs for others can be assigned in Settings."
               : "Sign in to the farm's hisaab."}
         </p>
 
-        {ended && !enrollment && <p className="mt-4 rounded-xl bg-wheat-50 px-3 py-2.5 text-left text-[13px] text-wheat-800 dark:bg-wheat-800/30 dark:text-wheat-100">{ended}</p>}
+        {ended && !createAccount && !isPinSetup && <p className="mt-4 rounded-xl bg-wheat-50 px-3 py-2.5 text-left text-[13px] text-wheat-800 dark:bg-wheat-800/30 dark:text-wheat-100">{ended}</p>}
         {!online && (
           <p className="mt-4 flex items-start gap-2 rounded-xl bg-muted px-3 py-2.5 text-left text-[13px] text-muted-foreground">
             <CloudOff className="mt-0.5 size-4 shrink-0" />
-            {isSetup ? "No internet. Setting up the farm needs the internet once." : isPinSetup ? "No internet. The first PIN must be set while online." : "No internet. Email and password sign-in needs an internet connection."}
+            {createAccount ? "No internet. Creating a farm account needs an internet connection." : isPinSetup ? "No internet. The first PIN must be set while online." : "No internet. Email and password sign-in needs an internet connection."}
           </p>
         )}
 
-        {enrollment ? (
+        {createAccount || isPinSetup ? (
           <form onSubmit={submit} className="mt-6 space-y-3.5">
-            {isSetup && (
+            {createAccount && (
               <div className="grid grid-cols-2 gap-3">
                 <Field label="Your name">
                   <TextInput value={form.name} onChange={(e) => set({ name: e.target.value })} autoComplete="name" required />
@@ -121,11 +122,11 @@ export function LoginPage() {
             <Field label="Owner email">
               <IconInput icon={Mail} type="email" value={form.email} onChange={(e) => set({ email: e.target.value })} autoComplete="email" required />
             </Field>
-            <Field label="Owner password" hint={isSetup ? "At least 8 characters; used only for initial setup." : undefined}>
+            <Field label="Owner password" hint={createAccount ? "At least 8 characters." : undefined}>
               <IconInput icon={Lock} type="password" reveal={show} onReveal={toggleShow} value={form.password} onChange={(e) => set({ password: e.target.value })} autoComplete={isSetup ? "new-password" : "current-password"} minLength={isSetup ? 8 : undefined} required />
             </Field>
             <div className="grid grid-cols-2 gap-3">
-              <Field label={isSetup ? "Choose a 4-digit PIN" : "New 4-digit PIN"}>
+              <Field label={createAccount ? "Choose a 4-digit PIN" : "New 4-digit PIN"}>
                 <TextInput {...pinProps("pin")} />
               </Field>
               <Field label="Confirm PIN">
@@ -134,7 +135,7 @@ export function LoginPage() {
             </div>
             {error && <p role="alert" className={ERROR_BOX}>{error}</p>}
             <Button type="submit" size="md" className={`${SUBMIT} mt-2`} disabled={busy || !online}>
-              {busy ? "Please wait…" : isSetup ? "Start farm" : "Set PIN"}
+              {busy ? "Please wait…" : createAccount ? "Create account" : "Set PIN"}
             </Button>
           </form>
         ) : isSignedOut ? (
@@ -152,6 +153,12 @@ export function LoginPage() {
             <p className="pt-1 text-center text-[12px] text-muted-foreground">Stays signed in for 10 hours. Forgot your password? Ask the farm owner to set a new one in Settings › People.</p>
           </form>
         ) : null}
+
+        {isSignedOut && (
+          <Button type="button" variant="outline" size="md" className="mt-4 w-full rounded-full" onClick={() => { setError(""); setCreating((value) => !value); }}>
+            {creating ? "Already have an account? Sign in" : "Create account"}
+          </Button>
+        )}
       </div>
     </main>
   );

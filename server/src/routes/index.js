@@ -15,9 +15,6 @@ const api = Router();
 const body = (schema) => validate({ body: schema });
 const query = (schema) => validate({ query: schema });
 
-// a change sent again after a lost answer (an offline phone catching up) is done only once
-api.use(idempotency);
-
 api.get("/health", (_req, res) => res.json({ ok: true, time: new Date().toISOString() }));
 
 // sign-in
@@ -32,6 +29,8 @@ api.post("/auth/unlock", authenticate, loginLimiter, body(auth.schemas.unlock), 
 
 // everything below needs a signed-in person
 api.use(authenticate);
+// An offline change sent again after a lost answer is only applied once per farm.
+api.use(idempotency);
 
 api.get("/settings", settings.get);
 api.put("/settings", ownerOnly, body(settings.schema), settings.put);

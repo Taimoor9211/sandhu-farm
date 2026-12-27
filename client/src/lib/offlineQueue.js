@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { toast } from "sonner";
-import { getToken, request, unreachable } from "./api";
+import { getSession, getToken, request, unreachable } from "./api";
 import { isOnline, onNetworkChange } from "./network";
 import { objectId } from "./objectId";
 
@@ -11,6 +11,10 @@ import { objectId } from "./objectId";
 
 const KEY = "sandhu-farm:queue";
 const FAILED_KEY = "sandhu-farm:queue-failed";
+const initialSession = getSession();
+let activeFarmId = initialSession?.user?.farmId ? String(initialSession.user.farmId) : null;
+let activeEmail = initialSession?.user?.email?.toLowerCase() ?? null;
+let legacyEmail = activeFarmId ? null : activeEmail;
 const load = (k) => {
   try {
     return JSON.parse(localStorage.getItem(k)) ?? [];
@@ -21,7 +25,9 @@ const load = (k) => {
 let items = load(KEY);
 let failed = load(FAILED_KEY);
 let syncing = false;
-let state = { items, failed, syncing };
+const visible = (records) =>
+  activeFarmId ? records.filter((item) => String(item.farmId ?? "") === activeFarmId) : records.filter((item) => !item.farmId && item.email === activeEmail);
+let state = { items: visible(items), failed: visible(failed), syncing };
 const subs = new Set();
 const save = () => {
   try {
@@ -30,11 +36,22 @@ const save = () => {
   } catch {
     /* storage full: the change stays in memory until the app is closed */
   }
-  state = { items, failed, syncing };
+  state = { items: visible(items), failed: visible(failed), syncing };
   subs.forEach((s) => s());
 };
 
 const uuid = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
+export function setQueueTenant(farmId, email) {
+  activeFarmId = farmId ? String(farmId) : null;
+  activeEmail = email?.toLowerCase() ?? null;
+  if (activeFarmId && activeEmail && legacyEmail === activeEmail) {
+    items = items.map((item) => (item.farmId ? item : { ...item, farmId: activeFarmId, email: activeEmail }));
+    failed = failed.map((item) => (item.farmId ? item : { ...item, farmId: activeFarmId, email: activeEmail }));
+    legacyEmail = null;
+  }
+  save();
+}
 
 /**
  * Sends a change. Without internet it is kept for later and `{ queued: true, ... }` comes back so the screen can
@@ -47,7 +64,8 @@ export async function send(method, path, body = {}, meta = {}) {
   const payload = isCreate && !body._id ? { ...body, _id: objectId() } : body;
   const id = uuid();
   const keep = () => {
-    items = [...items, { id, method, path, body: payload, meta, at: Date.now() }];
+    const session = getSession();
+    items = [...items, { id, method, path, body: payload, meta, at: Date.now(), farmId: session?.user?.farmId ?? activeFarmId, email: session?.user?.email?.toLowerCase() ?? activeEmail }];
     save();
     return { queued: true, ...payload };
   };
@@ -62,13 +80,16 @@ export async function send(method, path, body = {}, meta = {}) {
 
 /** Sends what is waiting, oldest first. Stops at the first sign the server cannot be reached. */
 export async function flush() {
-  if (syncing || !items.length || !getToken()) return;
+  const farmId = getSession()?.user?.farmId ?? activeFarmId;
+  if (syncing || !farmId || !items.some((item) => String(item.farmId ?? "") === String(farmId)) || !getToken()) return;
   syncing = true;
   save();
   let sent = 0;
   try {
-    while (items.length) {
-      const next = items[0];
+    while (true) {
+      const index = items.findIndex((item) => String(item.farmId ?? "") === String(farmId));
+      if (index < 0) break;
+      const next = items[index];
       try {
         await request(next.method, next.path, { body: next.body, headers: { "Idempotency-Key": next.id } });
         sent++;
@@ -78,7 +99,7 @@ export async function flush() {
         const duplicate = err.status === 409 && err.details?.some((d) => d.message === "duplicate");
         if (!duplicate) failed = [...failed, { ...next, error: err.message }];
       }
-      items = items.slice(1);
+      items = items.filter((item) => item.id !== next.id);
       save();
     }
   } finally {
@@ -98,11 +119,12 @@ export const dropFailed = (id) => {
   save();
 };
 export const discardAll = () => {
-  items = [];
-  failed = [];
+  const farmId = getSession()?.user?.farmId ?? activeFarmId;
+  items = items.filter((item) => String(item.farmId ?? "") !== String(farmId ?? ""));
+  failed = failed.filter((item) => String(item.farmId ?? "") !== String(farmId ?? ""));
   save();
 };
-export const pendingCount = () => items.length;
+export const pendingCount = () => visible(items).length;
 
 const subscribe = (f) => (subs.add(f), () => subs.delete(f));
 /** { items, failed, syncing } */

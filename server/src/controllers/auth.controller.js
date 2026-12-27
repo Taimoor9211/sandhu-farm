@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import { z } from "zod";
 import { Category } from "../models/Category.js";
 import { Setting } from "../models/Setting.js";
@@ -42,8 +43,8 @@ const session = (user) => {
 
 /** Whether this is a brand-new install that still needs its owner. */
 export const status = asyncHandler(async (_req, res) => {
-  const [activeUsers, ownersWithoutPin] = await Promise.all([User.countDocuments({ active: true }), User.countDocuments({ active: true, role: "owner", hasPin: false })]);
-  res.json({ needsSetup: activeUsers === 0, needsPinSetup: ownersWithoutPin > 0 });
+  const activeUsers = await User.countDocuments({ active: true });
+  res.json({ needsSetup: activeUsers === 0, needsPinSetup: false });
 });
 
 /** Signs in an active person with their farm email and password. */
@@ -55,16 +56,17 @@ export const login = asyncHandler(async (req, res) => {
   res.json(session(user));
 });
 
-/** First run only: makes the owner, the farm's details and the starting khaate. Refused once anyone exists. */
+/** Creates an isolated farm workspace, its owner, details and starting khaate. */
 export const setup = asyncHandler(async (req, res) => {
-  if ((await User.countDocuments()) > 0) throw ApiError.notFound();
   const { name, email, password, pin, farmName } = req.body;
-  const user = new User({ name, email, role: "owner" });
+  if (await User.exists({ email })) throw ApiError.conflict("An account with this email already exists");
+  const farmId = new mongoose.Types.ObjectId();
+  const user = new User({ farmId, name, email, role: "owner" });
   await user.setPassword(password);
   await user.setPin(pin);
   await user.save();
-  await Setting.updateOne({ key: "farm" }, { $set: { farmName: farmName || "Sandhu Farm", ownerName: name } }, { upsert: true });
-  if ((await Category.countDocuments()) === 0) await Category.insertMany(DEFAULT_CATEGORIES.map((c, order) => ({ ...c, order })));
+  await Setting.updateOne({ farmId, key: "farm" }, { $set: { farmId, farmName: farmName || "Sandhu Farm", ownerName: name } }, { upsert: true });
+  await Category.insertMany(DEFAULT_CATEGORIES.map((category, order) => ({ ...category, order, farmId })));
   res.status(201).json(session(user));
 });
 
@@ -72,7 +74,7 @@ export const setup = asyncHandler(async (req, res) => {
 export const pinSetup = asyncHandler(async (req, res) => {
   const user = await User.findOne({ email: req.body.email }).select("+passwordHash +pinHash +avatar");
   if (!user || !user.active || user.role !== "owner" || user.hasPin || !(await user.checkPassword(req.body.password))) throw ApiError.unauthorized("That owner email or password is not right");
-  await ensurePinAvailable(req.body.pin, user._id);
+  await ensurePinAvailable(req.body.pin, user._id, user.farmId);
   await user.setPin(req.body.pin);
   user.lastLoginAt = new Date();
   await user.save();

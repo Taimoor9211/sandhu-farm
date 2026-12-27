@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { tenantPlugin } from "../utils/tenant.js";
 import { DAY, MONTH } from "../utils/dates.js";
 
 export const METHODS = ["cash", "bank", "jazzcash", "easypaisa", "cheque", "credit"];
@@ -22,6 +23,7 @@ const payment = new mongoose.Schema(
  */
 const schema = new mongoose.Schema(
   {
+    farmId: { type: mongoose.Schema.Types.ObjectId, required: true },
     category: { type: mongoose.Schema.Types.ObjectId, ref: "Category", required: true, index: true },
     item: { type: String, trim: true, maxlength: 120 },
     qty: { type: Number, min: 0 },
@@ -41,7 +43,8 @@ const schema = new mongoose.Schema(
   },
   { timestamps: true },
 );
-schema.index({ category: 1, date: -1 });
+schema.plugin(tenantPlugin);
+schema.index({ farmId: 1, category: 1, date: -1 });
 
 schema.virtual("due").get(function () {
   return Math.max(0, (this.amount ?? 0) - (this.paid ?? 0));

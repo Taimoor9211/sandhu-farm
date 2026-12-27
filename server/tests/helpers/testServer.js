@@ -29,7 +29,7 @@ export async function setupOwner() {
 }
 
 export async function setupLegacyOwner() {
-  const user = new User({ name: "Taimoor Sandhu", email: "owner@farm.pk", role: "owner" });
+  const user = new User({ farmId: new mongoose.Types.ObjectId(), name: "Taimoor Sandhu", email: "owner@farm.pk", role: "owner" });
   await user.setPassword("password123");
   await user.save();
   return user;

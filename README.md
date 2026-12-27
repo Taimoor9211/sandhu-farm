@@ -17,13 +17,15 @@ cd server && npm install && npm run dev      # API on http://localhost:5050/api
 cd client && npm install && npm run dev      # app on http://localhost:5174 (no offline mode in dev)
 ```
 
-The first time it asks you to **set up the farm** (owner name, email, password);
+The first time it asks you to **create your farm account** (owner name, farm name, email, password and a lock PIN);
 the usual khaate (Khal & Wanda, Chara, Diesel, Khaad, Beej, Dawai, Bijli, Repair, Salaries, Mutafarrik) are made for you.
+On an existing install, **Create account** makes a separate farm workspace; each workspace has isolated users, settings and records.
+Email addresses are unique across this deployment.
 
 With no MongoDB address in `server/.env`, a local MongoDB starts by itself and keeps its files in `server/.data`.
 To use MongoDB Atlas instead, fill `MONGODB_URI` (or the USER / PASSWORD / HOST pieces) in `server/.env`.
 
-Want example data to look around? After setup: `cd server && npm run seed:demo` (only on an empty farm).
+Want example data to look around? After setup: `cd server && npm run seed:demo -- owner@example.com` (only on that owner's empty farm).
 
 ## Screens
 

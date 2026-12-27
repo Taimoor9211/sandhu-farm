@@ -1,6 +1,7 @@
 import { User } from "../models/User.js";
 import { ApiError } from "../utils/ApiError.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
+import { inTenant } from "../utils/tenant.js";
 import { verifyToken } from "../utils/tokens.js";
 
 /** Requires `Authorization: Bearer <token>` and loads the signed-in person as `req.user`. */
@@ -16,8 +17,9 @@ export const authenticate = asyncHandler(async (req, _res, next) => {
   }
   const user = await User.findById(payload.sub);
   if (!user || !user.active) throw ApiError.unauthorized("This account is not active");
+  if (!user.farmId) throw ApiError.unauthorized("This account is not attached to a farm");
   req.user = user;
-  next();
+  return inTenant(user.farmId, () => next());
 });
 
 /**

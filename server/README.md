@@ -14,4 +14,4 @@ For MongoDB Atlas fill in `MONGODB_URI` (or the user / password / host pieces) i
 Scripts:
 
 - `npm run admin:create -- "Full Name" email password` creates or resets an owner
-- `npm run seed:demo` adds three months of example entries to an empty farm
+- `npm run seed:demo -- owner@example.com` adds three months of example entries to that owner's empty farm
