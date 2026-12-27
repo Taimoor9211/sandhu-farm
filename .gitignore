@@ -1,0 +1,25 @@
+# dependencies
+node_modules
+
+# production build
+dist
+
+# testing
+/coverage
+
+# misc
+.DS_Store
+*.pem
+
+# debug
+npm-debug.log*
+
+# env files
+.env*
+!.env.example
+
+# the local database used when no MongoDB address is set
+server/.data/
+
+.vercel
+.claude/

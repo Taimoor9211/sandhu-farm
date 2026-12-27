@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en" class="h-full antialiased">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0f1410" />
+    <title>Sandhu Farm</title>
+    <meta name="description" content="Farm expense management: khaate, daily kharcha, udhaar, salaries and month-end hisaab." />
+    <link rel="icon" href="/sandhu-farm-logo.png" type="image/png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Sandhu Farm" />
+    <script>
+      // Runs before paint so the saved theme never flashes.
+      try{var t=localStorage.getItem('farm-theme');var d=t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.classList.toggle('dark',d)}catch(e){}
+    </script>
+  </head>
+  <body class="min-h-full">
+    <div id="root" class="contents"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

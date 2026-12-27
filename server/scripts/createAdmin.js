@@ -1,0 +1,18 @@
+/* Creates (or resets) an owner account:  npm run admin:create -- "Full Name" email password */
+import { connectDb, disconnectDb } from "../src/db.js";
+import { User } from "../src/models/User.js";
+
+const [name, email, password] = process.argv.slice(2);
+if (!name || !email || !password || password.length < 8) {
+  console.error('Usage: npm run admin:create -- "Full Name" email@example.com a-password-of-8+-characters');
+  process.exit(1);
+}
+await connectDb();
+let owner = await User.findOne({ email: email.toLowerCase() });
+owner ??= new User({ name, email, role: "owner" });
+owner.role = "owner";
+owner.active = true;
+await owner.setPassword(password);
+await owner.save();
+console.log(`Owner ready: ${owner.email}`);
+await disconnectDb();

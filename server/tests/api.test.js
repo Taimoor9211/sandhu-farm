@@ -1,0 +1,186 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { today } from "../src/utils/dates.js";
+import { User } from "../src/models/User.js";
+import { api, resetDb, setupLegacyOwner, setupOwner, startDb, stopDb } from "./helpers/testServer.js";
+
+beforeAll(startDb);
+afterAll(stopDb);
+beforeEach(resetDb);
+
+const month = today().slice(0, 7);
+
+describe("auth", () => {
+  it("sets up the owner once with a PIN and starting khaate", async () => {
+    expect((await api().get("/api/auth/status")).body.needsSetup).toBe(true);
+    const h = await setupOwner();
+    expect((await api().get("/api/auth/status")).body).toMatchObject({ needsSetup: false, needsPinSetup: false });
+    expect((await api().post("/api/auth/setup").send({ name: "Eve", email: "e@e.pk", password: "password123", pin: "1357" })).status).toBe(404);
+    const login = await api().post("/api/auth/login").send({ email: "owner@farm.pk", password: "password123" });
+    expect(login.status).toBe(200);
+    expect(login.body.user.email).toBe("owner@farm.pk");
+    expect((await api().post("/api/auth/login").send({ email: "owner@farm.pk", password: "wrong-password" })).status).toBe(401);
+    const cats = await api().get("/api/categories").set(h);
+    expect(cats.body.items.length).toBeGreaterThan(5);
+    expect(cats.body.items.some((c) => c.kind === "salary")).toBe(true);
+  });
+
+  it("lets an existing owner set their first PIN when another person already has one", async () => {
+    await setupLegacyOwner();
+    const manager = new User({ name: "Manager", email: "manager@farm.pk", role: "manager" });
+    await manager.setPassword("password123");
+    await manager.setPin("1937");
+    await manager.save();
+    expect((await api().get("/api/auth/status")).body).toMatchObject({ needsSetup: false, needsPinSetup: true });
+    const setup = await api().post("/api/auth/pin-setup").send({ email: "owner@farm.pk", password: "password123", pin: "4821" });
+    expect(setup.status).toBe(200);
+    expect(setup.body.user.role).toBe("owner");
+    expect((await api().get("/api/auth/status")).body.needsPinSetup).toBe(false);
+    expect((await api().post("/api/auth/pin-setup").send({ email: "owner@farm.pk", password: "password123", pin: "4821" })).status).toBe(401);
+    const managerLogin = await api().post("/api/auth/login").send({ email: "manager@farm.pk", password: "password123" });
+    expect(managerLogin.body.user.role).toBe("manager");
+    expect((await api().post("/api/auth/pin-login").send({ pin: "1937" })).status).toBe(401);
+  });
+
+  it("requires passwords for new people and lets the owner reset them", async () => {
+    const h = await setupOwner();
+    const noPassword = await api().post("/api/users").set(h).send({ name: "Manager", email: "manager@farm.pk", role: "manager", pin: "1937" });
+    expect(noPassword.status).toBe(400);
+    const created = await api().post("/api/users").set(h).send({ name: "Manager", email: "manager@farm.pk", role: "manager", password: "password123", pin: "1937" });
+    expect(created.status).toBe(201);
+    expect((await api().post("/api/auth/login").send({ email: "manager@farm.pk", password: "password123" })).status).toBe(200);
+
+    const changed = await api().patch(`/api/users/${created.body.id}`).set(h).send({ password: "newpassword123" });
+    expect(changed.status).toBe(200);
+    expect((await api().post("/api/auth/login").send({ email: "manager@farm.pk", password: "password123" })).status).toBe(401);
+    expect((await api().post("/api/auth/login").send({ email: "manager@farm.pk", password: "newpassword123" })).status).toBe(200);
+  });
+
+  it("updates personal details and saves or removes the profile picture", async () => {
+    const h = await setupOwner();
+    const avatar = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jU5sAAAAASUVORK5CYII=";
+    const saved = await api().patch("/api/auth/profile").set(h).send({ avatar });
+    expect(saved.status).toBe(200);
+    expect(saved.body.avatar).toBe(avatar);
+    expect((await api().get("/api/auth/me").set(h)).body.avatar).toBe(avatar);
+    expect((await api().post("/api/auth/login").send({ email: "owner@farm.pk", password: "password123" })).body.user.avatar).toBe(avatar);
+    const details = await api().patch("/api/auth/profile").set(h).send({ name: "Taimoor Updated", phone: "03001234567" });
+    expect(details.body).toMatchObject({ name: "Taimoor Updated", phone: "03001234567", email: "owner@farm.pk" });
+    expect((await api().patch("/api/auth/profile").set(h).send({ name: "A" })).status).toBe(400);
+    expect((await api().patch("/api/auth/profile").set(h).send({ avatar: "data:image/svg+xml;base64,PHN2Zz4=" })).status).toBe(400);
+    const removed = await api().patch("/api/auth/profile").set(h).send({ avatar: null });
+    expect(removed.status).toBe(200);
+    expect(removed.body.avatar).toBeUndefined();
+  });
+
+  it("keeps private routes private and a viewer read-only", async () => {
+    expect((await api().get("/api/expenses")).status).toBe(401);
+    const h = await setupOwner();
+    await api().post("/api/users").set(h).send({ name: "Viewer", email: "v@farm.pk", role: "viewer", password: "password123", pin: "1937" });
+    const login = await api().post("/api/auth/login").send({ email: "v@farm.pk", password: "password123" });
+    const v = { Authorization: `Bearer ${login.body.token}` };
+    expect((await api().get("/api/expenses").set(v)).status).toBe(200);
+    expect((await api().post("/api/categories").set(v).send({ name: "X" })).status).toBe(403);
+    expect((await api().get("/api/users").set(v)).status).toBe(403);
+  });
+});
+
+describe("khaate and entries", () => {
+  it("adds a custom khaata and shows its whole history and totals", async () => {
+    const h = await setupOwner();
+    const cat = await api().post("/api/categories").set(h).send({ name: "Bhoosa", unit: "bori", color: "wheat", icon: "wheat" });
+    expect(cat.status).toBe(201);
+    expect((await api().post("/api/categories").set(h).send({ name: "bhoosa" })).status).toBe(409);
+    const id = cat.body._id;
+    const a = await api().post("/api/expenses").set(h).send({ category: id, qty: 10, rate: 1500, amount: 15000, date: `${month}-01`, party: "Rana" });
+    expect(a.status).toBe(201);
+    expect(a.body.unit).toBe("bori");
+    expect(a.body.paid).toBe(15000);
+    await api().post("/api/expenses").set(h).send({ category: id, qty: 5, rate: 1600, amount: 8000, date: `${month}-08`, party: "Rana", method: "credit" });
+    const s = await api().get(`/api/categories/${id}/summary`).set(h);
+    expect(s.body.totals).toMatchObject({ total: 23000, qty: 15, count: 2, due: 8000, avgGap: 7 });
+    expect(s.body.series).toHaveLength(12);
+    const list = await api().get("/api/expenses").set(h).query({ category: id });
+    expect(list.body.sum).toMatchObject({ total: 23000, qty: 15, due: 8000 });
+  });
+
+  it("tracks udhaar by party and settles it oldest first", async () => {
+    const h = await setupOwner();
+    const cat = (await api().get("/api/categories").set(h)).body.items.find((c) => c.name === "Khaad");
+    expect((await api().post("/api/expenses").set(h).send({ category: cat._id, amount: 1000, date: `${month}-01`, method: "credit" })).status).toBe(400);
+    await api().post("/api/expenses").set(h).send({ category: cat._id, amount: 1000, date: `${month}-01`, method: "credit", party: "Kissan Markaz" });
+    const second = await api().post("/api/expenses").set(h).send({ category: cat._id, amount: 2000, date: `${month}-02`, method: "credit", party: "Kissan Markaz", paid: 500 });
+    expect(second.body.paid).toBe(500);
+    let parties = (await api().get("/api/parties").set(h)).body.items;
+    expect(parties[0]).toMatchObject({ name: "Kissan Markaz", total: 3000, due: 2500 });
+    expect((await api().post("/api/parties/Kissan%20Markaz/settle").set(h).send({ amount: 9999 })).status).toBe(400);
+    await api().post("/api/parties/Kissan%20Markaz/settle").set(h).send({ amount: 1500 });
+    parties = (await api().get("/api/parties").set(h)).body.items;
+    expect(parties[0].due).toBe(1000);
+  });
+});
+
+describe("salaries and month close", () => {
+  it("runs payroll with advances and locks a closed month", async () => {
+    const h = await setupOwner();
+    const w = await api().post("/api/workers").set(h).send({ name: "Muhammad Aslam", role: "Munshi", salary: 30000 });
+    await api().post(`/api/workers/${w.body._id}/pay`).set(h).send({ month, type: "advance", amount: 10000, date: `${month}-05` });
+    let p = await api().get("/api/workers/payroll").set(h).query({ month });
+    expect(p.body.rows[0]).toMatchObject({ advance: 10000, left: 20000, status: "partial" });
+    await api().post(`/api/workers/${w.body._id}/pay`).set(h).send({ month, type: "salary", amount: 20000, date: `${month}-06` });
+    p = await api().get("/api/workers/payroll").set(h).query({ month });
+    expect(p.body.rows[0]).toMatchObject({ left: 0, status: "paid" });
+
+    const r = await api().get("/api/reports/month").set(h).query({ month });
+    expect(r.body).toMatchObject({ total: 30000, salaries: 30000 });
+    const closed = await api().post("/api/month-closes").set(h).send({ month });
+    expect(closed.status).toBe(201);
+    const cat = (await api().get("/api/categories").set(h)).body.items[0];
+    expect((await api().post("/api/expenses").set(h).send({ category: cat._id, amount: 50, date: `${month}-07` })).status).toBe(409);
+    expect((await api().delete(`/api/month-closes/${month}`).set(h)).status).toBe(204);
+    expect((await api().post("/api/expenses").set(h).send({ category: cat._id, amount: 50, date: `${month}-07` })).status).toBe(201);
+  });
+});
+
+describe("session, PIN and offline sync", () => {
+  it("requires a password to sign in and keeps PINs for locking the active session", async () => {
+    const ownerHeader = await setupOwner();
+    const disabled = new User({ name: "Former Manager", email: "former@farm.pk", role: "manager", active: false });
+    await disabled.setPassword("password123");
+    await disabled.setPin("7391");
+    await disabled.save();
+    expect((await api().post("/api/auth/pin-login").send({ pin: "7391" })).status).toBe(401);
+    expect((await api().post("/api/auth/set-pin").set(ownerHeader).send({ pin: "7391" })).status).toBe(409);
+    const login = await api().post("/api/auth/login").send({ email: "owner@farm.pk", password: "password123" });
+    const hours = (login.body.expiresAt - Date.now()) / 3_600_000;
+    expect(hours).toBeGreaterThan(9.9);
+    expect(hours).toBeLessThanOrEqual(10);
+    const h = { Authorization: `Bearer ${login.body.token}` };
+    expect((await api().post("/api/auth/set-pin").set(h).send({ pin: "12a4" })).status).toBe(400);
+    await api().post("/api/users").set(h).send({ name: "Viewer", email: "v@farm.pk", role: "viewer", password: "viewerpass123", pin: "1937" });
+    expect((await api().post("/api/auth/set-pin").set(h).send({ pin: "1937" })).status).toBe(409);
+    expect((await api().post("/api/auth/set-pin").set(h).send({ pin: "5930" })).body.hasPin).toBe(true);
+    expect((await api().post("/api/auth/login").send({ email: "owner@farm.pk", password: "wrong" })).status).toBe(401);
+    expect((await api().post("/api/auth/unlock").set(h).send({ pin: "5930" })).body.ok).toBe(true);
+    for (let i = 0; i < 4; i++) expect((await api().post("/api/auth/unlock").set(h).send({ pin: "0000" })).status).toBe(400);
+    expect((await api().post("/api/auth/unlock").set(h).send({ pin: "0000" })).status).toBe(401);
+  });
+
+  it("takes ids chosen offline and does a resent change only once", async () => {
+    const h = await setupOwner();
+    const catId = "6b2b4f7f11dc61a050fa0001";
+    const entryId = "6b2b4f7f11dc61a050fa0002";
+    const cat = await api().post("/api/categories").set(h).set("Idempotency-Key", "k-cat").send({ _id: catId, name: "Bhoosa", unit: "trolley" });
+    expect(cat.body._id).toBe(catId);
+    const body = { _id: entryId, category: catId, qty: 2, rate: 9000, amount: 18000, date: `${month}-03` };
+    const first = await api().post("/api/expenses").set(h).set("Idempotency-Key", "k-1").send(body);
+    expect(first.status).toBe(201);
+    const again = await api().post("/api/expenses").set(h).set("Idempotency-Key", "k-1").send(body);
+    expect(again.status).toBe(201);
+    expect(again.headers["idempotent-replay"]).toBe("true");
+    // the same entry under a new key is refused as a duplicate, not written twice
+    const dup = await api().post("/api/expenses").set(h).set("Idempotency-Key", "k-2").send(body);
+    expect(dup.status).toBe(409);
+    expect(dup.body.details[0].message).toBe("duplicate");
+    expect((await api().get("/api/expenses").set(h).query({ category: catId })).body.total).toBe(1);
+  });
+});

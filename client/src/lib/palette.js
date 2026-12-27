@@ -1,0 +1,73 @@
+import {
+  Beef,
+  Bolt,
+  Car,
+  Droplets,
+  FlaskConical,
+  Fuel,
+  Hammer,
+  HandCoins,
+  House,
+  Landmark,
+  Leaf,
+  Milk,
+  Package,
+  PawPrint,
+  Pill,
+  Receipt,
+  Sprout,
+  Tractor,
+  Truck,
+  Users,
+  Wallet,
+  Wheat,
+  Wrench,
+  Zap,
+} from "lucide-react";
+
+/** The colours a khaata can wear: a soft tile and a strong ink, for light and dark. */
+export const COLORS = {
+  fern: { solid: "#2f9a5e", soft: "#e3f5ea", ink: "#1d6b43" },
+  wheat: { solid: "#d99a1e", soft: "#fbf0d2", ink: "#865215" },
+  clay: { solid: "#d3612f", soft: "#fbe6db", ink: "#97401b" },
+  sky: { solid: "#2f86c9", soft: "#dfeefa", ink: "#1d5e91" },
+  olive: { solid: "#7f9a2a", soft: "#eef3d9", ink: "#566a17" },
+  rose: { solid: "#d4486e", soft: "#fbe3ea", ink: "#9b2449" },
+  amber: { solid: "#e6a817", soft: "#fdf2cf", ink: "#8a6208" },
+  slate: { solid: "#5d6b7e", soft: "#e8ecf1", ink: "#3c4656" },
+  plum: { solid: "#8c4fc7", soft: "#efe5fa", ink: "#5f2d93" },
+  teal: { solid: "#1f9c94", soft: "#dcf4f2", ink: "#11655f" },
+  indigo: { solid: "#5662d6", soft: "#e5e7fb", ink: "#3640a0" },
+  stone: { solid: "#8b7f6c", soft: "#efece6", ink: "#5a5143" },
+};
+export const colorOf = (key) => COLORS[key] ?? COLORS.fern;
+
+export const ICONS = {
+  wheat: Wheat,
+  sprout: Sprout,
+  fuel: Fuel,
+  flask: FlaskConical,
+  seed: Leaf,
+  pill: Pill,
+  zap: Zap,
+  wrench: Wrench,
+  users: Users,
+  wallet: Wallet,
+  tractor: Tractor,
+  truck: Truck,
+  milk: Milk,
+  paw: PawPrint,
+  beef: Beef,
+  droplets: Droplets,
+  house: House,
+  hammer: Hammer,
+  bolt: Bolt,
+  car: Car,
+  receipt: Receipt,
+  package: Package,
+  landmark: Landmark,
+  coins: HandCoins,
+};
+export const iconOf = (key) => ICONS[key] ?? Wallet;
+
+export const UNITS = ["", "bori", "kg", "maund", "litre", "bag", "trolley", "gaddi", "piece", "dozen", "hour", "day", "acre"];
