@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { ArchiveRestore, Camera, CloudUpload, Lock, Pencil, Sprout, Trash2, UserPlus, Users, UserRound } from "lucide-react";
+import { ArchiveRestore, Camera, CloudUpload, Database, Download, Lock, Pencil, RotateCcw, Sprout, Trash2, Upload, UserPlus, Users, UserRound } from "lucide-react";
 import { Button } from "@/components/Button";
 import { Card, CardTitle } from "@/components/Card";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
@@ -14,7 +14,8 @@ import { UserAvatar } from "@/components/UserAvatar";
 import { useAuth } from "@/context/AuthContext";
 import { useData } from "@/context/DataContext";
 import { useApi } from "@/hooks/useApi";
-import { api } from "@/lib/api";
+import { api, forgetCopies } from "@/lib/api";
+import { thisMonth, today } from "@/lib/dates";
 import { ROLE_LABEL } from "@/lib/format";
 import { SetPinDialog } from "@/components/SetPinDialog";
 import { SESSION_HOURS } from "@/context/AuthContext";
@@ -212,6 +213,178 @@ function SyncCard() {
         </div>
       </div>
       <ConfirmDialog open={clearing} onOpenChange={setClearing} title="Discard unsynced entries?" text={`${items.length + failed.length} entries saved on this phone will be thrown away and never reach the server. This cannot be undone.`} confirm="Discard" onConfirm={discardAll} />
+    </Card>
+  );
+}
+
+function DataManagementCard() {
+  const online = useOnline();
+  const { offlineSession } = useAuth();
+  const { items, failed, syncing } = useQueue();
+  const { changed } = useData();
+  const fileInput = useRef(null);
+  const [period, setPeriod] = useState("full");
+  const [date, setDate] = useState(today());
+  const [month, setMonth] = useState(thisMonth());
+  const [downloading, setDownloading] = useState(false);
+  const [candidate, setCandidate] = useState(null);
+  const [restoreOpen, setRestoreOpen] = useState(false);
+  const [restoreBusy, setRestoreBusy] = useState(false);
+  const [resetOpen, setResetOpen] = useState(false);
+  const [resetPhrase, setResetPhrase] = useState("");
+  const [resetBusy, setResetBusy] = useState(false);
+  const hasPendingChanges = items.length > 0 || failed.length > 0 || syncing;
+  const unavailable = !online || offlineSession;
+
+  const downloadBackup = async () => {
+    setDownloading(true);
+    try {
+      const params = period === "day" ? { period, date } : period === "month" ? { period, month } : { period };
+      const backup = await api.get("/settings/backup", params);
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+      const href = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      const stamp = period === "day" ? date : period === "month" ? month : today();
+      anchor.href = href;
+      anchor.download = `sandhu-farm-${period}-${stamp}.json`;
+      anchor.click();
+      setTimeout(() => URL.revokeObjectURL(href), 1000);
+      toast.success("Backup downloaded");
+    } catch (err) {
+      toast.error(err.message || "The backup could not be downloaded.");
+    } finally {
+      setDownloading(false);
+    }
+  };
+
+  const chooseRestoreFile = async (event) => {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = "";
+    if (!file) return;
+    if (file.size > 15 * 1024 * 1024) {
+      toast.error("Choose a backup smaller than 15 MB.");
+      return;
+    }
+    try {
+      const backup = JSON.parse(await file.text());
+      setCandidate({ fileName: file.name, backup });
+      setRestoreOpen(true);
+    } catch {
+      toast.error("This file is not valid JSON.");
+    }
+  };
+
+  const restoreBackup = async () => {
+    setRestoreBusy(true);
+    try {
+      const result = await api.post("/settings/restore", candidate.backup);
+      await discardAll();
+      await forgetCopies();
+      changed();
+      toast.success(`Backup restored: ${result.restoredCounts.expenses} entries`);
+      setRestoreOpen(false);
+      setCandidate(null);
+      window.location.reload();
+    } catch (err) {
+      toast.error(err.message || "The backup could not be restored.");
+      return false;
+    } finally {
+      setRestoreBusy(false);
+    }
+  };
+
+  const resetFarmData = async (event) => {
+    event.preventDefault();
+    if (resetPhrase !== "RESET FARM DATA" || hasPendingChanges) return;
+    setResetBusy(true);
+    try {
+      await api.post("/settings/reset", { confirm: resetPhrase });
+      await discardAll();
+      await forgetCopies();
+      changed();
+      toast.success("Farm data reset. Your owner account and farm details were kept.");
+      setResetOpen(false);
+      window.location.reload();
+    } catch (err) {
+      toast.error(err.message || "Farm data could not be reset.");
+    } finally {
+      setResetBusy(false);
+    }
+  };
+
+  return (
+    <Card>
+      <CardTitle title="Backup & reset" hint="Download a backup to this device, restore it later, or clear farm records." action={<Database className="size-5 text-fern-600" />} />
+      <div className="space-y-4 text-[13.5px]">
+        <p className="text-[12px] text-muted-foreground">Backups contain records already saved on the server. Sync entries from every device first if you need them included.</p>
+        <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto] sm:items-end">
+          <Field label="Backup type">
+            <SelectInput value={period} onValueChange={setPeriod}>
+              <option value="full">Full farm backup</option>
+              <option value="day">One day</option>
+              <option value="month">One month</option>
+            </SelectInput>
+          </Field>
+          {period === "day" ? (
+            <Field label="Day">
+              <TextInput type="date" value={date} onChange={(event) => setDate(event.target.value)} />
+            </Field>
+          ) : period === "month" ? (
+            <Field label="Month">
+              <TextInput type="month" value={month} onChange={(event) => setMonth(event.target.value)} />
+            </Field>
+          ) : (
+            <p className="pb-2 text-[12px] text-muted-foreground">Includes all farm records and farm details; sign-in accounts are not included.</p>
+          )}
+          <Button type="button" size="md" onClick={downloadBackup} disabled={unavailable || downloading}>
+            <Download /> {downloading ? "Preparing…" : "Download"}
+          </Button>
+        </div>
+        {period !== "full" && <p className="text-[12px] text-muted-foreground">Date/month files contain entries for that period and are for reference; use a full backup to restore the farm.</p>}
+        <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4">
+          <input ref={fileInput} type="file" accept=".json,application/json" aria-label="Choose a full farm backup" className="sr-only" onChange={chooseRestoreFile} />
+          <Button type="button" size="md" variant="outline" onClick={() => fileInput.current?.click()} disabled={unavailable || hasPendingChanges}>
+            <Upload /> Restore from backup
+          </Button>
+          <Button type="button" size="md" variant="danger" onClick={() => setResetOpen(true)} disabled={unavailable || hasPendingChanges}>
+            <RotateCcw /> Reset farm data
+          </Button>
+        </div>
+        {hasPendingChanges && (
+          <p className="text-[12px] text-amber-700">Sync or discard this device’s {items.length + failed.length} waiting entries before restoring or resetting. Ask other devices to sync or discard their waiting entries too.</p>
+        )}
+        {unavailable && <p className="text-[12px] text-muted-foreground">{offlineSession ? "Reconnect online to manage backups and farm data." : "Connect to the internet to manage backups and farm data."}</p>}
+      </div>
+
+      <ConfirmDialog
+        open={restoreOpen}
+        onOpenChange={(open) => !restoreBusy && setRestoreOpen(open)}
+        title="Replace farm data from backup?"
+        text={`${candidate?.fileName ?? "This backup"} will replace this farm’s categories, expenses, workers, month-closes and farm details. Owner and sign-in accounts will remain. This cannot be undone; download a full backup first.`}
+        confirm={restoreBusy ? "Restoring…" : "Restore backup"}
+        onConfirm={restoreBackup}
+      />
+      <Dialog open={resetOpen} onOpenChange={(open) => !resetBusy && setResetOpen(open)}>
+        <DialogContent className="sm:max-w-[460px]" showCloseButton={false}>
+          <form onSubmit={resetFarmData} className="space-y-4">
+            <DialogHeader className="pt-2">
+              <DialogTitle className="text-lg font-semibold">Reset all farm data?</DialogTitle>
+              <DialogDescription>All categories, expenses, workers, payroll records and month-closes will be permanently deleted. Your owner account, other sign-in accounts and farm details will remain. Download a full backup first. Other devices must sync or discard their offline entries before you reset.</DialogDescription>
+            </DialogHeader>
+            <Field label='Type "RESET FARM DATA" to confirm'>
+              <TextInput value={resetPhrase} onChange={(event) => setResetPhrase(event.target.value)} autoComplete="off" />
+            </Field>
+            <DialogFooter>
+              <Button type="button" variant="outline" size="md" onClick={() => setResetOpen(false)} disabled={resetBusy}>
+                Cancel
+              </Button>
+              <Button type="submit" variant="danger" size="md" disabled={resetBusy || resetPhrase !== "RESET FARM DATA" || hasPendingChanges}>
+                <RotateCcw /> {resetBusy ? "Resetting…" : "Delete farm data"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </Card>
   );
 }
@@ -491,6 +664,7 @@ export function SettingsPage() {
         {active === "data" && (
           <>
             <SyncCard />
+            {isOwner && <DataManagementCard />}
             {canWrite && <ArchivedCard />}
           </>
         )}

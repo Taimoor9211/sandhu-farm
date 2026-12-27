@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { today } from "../src/utils/dates.js";
+import { shiftMonth, today } from "../src/utils/dates.js";
+import { MonthClose } from "../src/models/MonthClose.js";
 import { User } from "../src/models/User.js";
 import { api, resetDb, setupLegacyOwner, setupOwner, startDb, stopDb } from "./helpers/testServer.js";
 
@@ -106,7 +107,107 @@ describe("auth", () => {
   });
 });
 
+describe("farm backups and reset", () => {
+  it("creates full and period backups, then restores a full backup to the same farm", async () => {
+    const h = await setupOwner();
+    const day = today();
+    const currentMonth = day.slice(0, 7);
+    const nextMonthDate = `${new Date(Date.UTC(Number(currentMonth.slice(0, 4)), Number(currentMonth.slice(5, 7)), 1)).toISOString().slice(0, 7)}-01`;
+    await api().put("/api/settings").set(h).send({ farmName: "Backup Farm", currency: "Rs" });
+    const category = await api().post("/api/categories").set(h).send({ name: "Feed" });
+    const worker = await api().post("/api/workers").set(h).send({ name: "Demo Worker", salary: 25000 });
+    await api().post("/api/expenses").set(h).send({ category: category.body._id, amount: 900, date: day, party: "Demo Supplier" });
+    await api().post("/api/expenses").set(h).send({ category: category.body._id, amount: 300, date: nextMonthDate, party: "Demo Supplier" });
+    await api().post(`/api/workers/${worker.body._id}/pay`).set(h).send({ month: currentMonth, amount: 5000, date: day });
+    const owner = await api().get("/api/auth/me").set(h);
+    await MonthClose.create({ farmId: owner.body.farmId, month: shiftMonth(currentMonth, -1), total: 1000, count: 1, salaries: 0, due: 0, byCategory: [{ category: category.body._id, name: "Feed", total: 1000, qty: 0, unit: "" }] });
+
+    const full = await api().get("/api/settings/backup").set(h).query({ period: "full" });
+    expect(full.status).toBe(200);
+    expect(full.body).toMatchObject({ application: "sandhu-farm", formatVersion: 1, backupType: "full" });
+    expect(full.body.data.expenses).toHaveLength(3);
+    expect(full.body.data.workers).toHaveLength(1);
+    expect(full.body.data.monthCloses).toHaveLength(1);
+    expect(full.body.data.settings.farmName).toBe("Backup Farm");
+    expect(full.body.data.users).toBeUndefined();
+
+    const daily = await api().get("/api/settings/backup").set(h).query({ period: "day", date: day });
+    expect(daily.status).toBe(200);
+    expect(daily.body.backupType).toBe("period-export");
+    expect(daily.body.data.expenses).toHaveLength(2);
+
+    const period = await api().get("/api/settings/backup").set(h).query({ period: "month", month: currentMonth });
+    expect(period.status).toBe(200);
+    expect(period.body.backupType).toBe("period-export");
+    expect(period.body.data.expenses).toHaveLength(2);
+
+    await api().post("/api/categories").set(h).send({ name: "Added after backup" });
+    await api().put("/api/settings").set(h).send({ farmName: "Changed after backup" });
+    const restored = await api().post("/api/settings/restore").set(h).send(full.body);
+    expect(restored.status).toBe(200);
+    expect((await api().get("/api/categories").set(h)).body.items.map((item) => item.name)).toEqual(expect.arrayContaining(["Feed", "Salaries"]));
+    expect((await api().get("/api/expenses").set(h).query({ limit: 100 })).body.total).toBe(3);
+    expect((await api().get("/api/settings").set(h)).body.farmName).toBe("Backup Farm");
+  });
+
+  it("resets business records while preserving the owner's access and farm settings", async () => {
+    const h = await setupOwner();
+    const category = await api().post("/api/categories").set(h).send({ name: "Feed" });
+    await api().post("/api/expenses").set(h).send({ category: category.body._id, amount: 900, date: today() });
+    await api().post("/api/workers").set(h).send({ name: "Demo Worker" });
+    await api().put("/api/settings").set(h).send({ farmName: "Keep This Farm" });
+    const owner = await api().get("/api/auth/me").set(h);
+    await MonthClose.create({ farmId: owner.body.farmId, month: shiftMonth(month, -1), total: 900, count: 1, salaries: 0, due: 0, byCategory: [{ category: category.body._id, name: "Feed", total: 900, qty: 0, unit: "" }] });
+
+    expect((await api().post("/api/settings/reset").set(h).send({})).status).toBe(400);
+    const reset = await api().post("/api/settings/reset").set(h).send({ confirm: "RESET FARM DATA" });
+    expect(reset.status).toBe(200);
+    expect(reset.body).toMatchObject({ reset: true, removed: { categories: 1, expenses: 1, workers: 1 } });
+    expect((await api().get("/api/categories").set(h)).body.items).toEqual([]);
+    expect((await api().get("/api/expenses").set(h)).body.total).toBe(0);
+    expect((await api().get("/api/workers").set(h)).body.items).toEqual([]);
+    expect((await api().get("/api/month-closes").set(h)).body.items).toEqual([]);
+    expect((await api().get("/api/settings").set(h)).body.farmName).toBe("Keep This Farm");
+    expect((await api().get("/api/auth/me").set(h)).status).toBe(200);
+  });
+
+  it("rejects another farm's backup without changing the destination farm", async () => {
+    const first = await setupOwner();
+    const backup = await api().get("/api/settings/backup").set(first).query({ period: "full" });
+    const secondSetup = await api().post("/api/auth/setup").send({ name: "Other Owner", farmName: "Other Farm", email: "other@farm.pk", password: "password123", pin: "4821" });
+    const second = { Authorization: `Bearer ${secondSetup.body.token}` };
+    const response = await api().post("/api/settings/restore").set(second).send(backup.body);
+    expect(response.status).toBe(400);
+    expect((await api().get("/api/settings").set(second)).body.farmName).toBe("Other Farm");
+  });
+});
+
 describe("khaate and entries", () => {
+  it("returns tenant-scoped daily, monthly, and yearly chart buckets", async () => {
+    const h = await setupOwner();
+    const first = await api().post("/api/categories").set(h).send({ name: "Chart Feed" });
+    const second = await api().post("/api/categories").set(h).send({ name: "Chart Fuel" });
+    const day = today();
+    const oldDay = `${Number(day.slice(0, 4)) - 3}-03-15`;
+    await api().post("/api/expenses").set(h).send({ category: first.body._id, amount: 100, date: day });
+    await api().post("/api/expenses").set(h).send({ category: second.body._id, amount: 200, date: day });
+    await api().post("/api/expenses").set(h).send({ category: first.body._id, amount: 50, date: oldDay });
+
+    const daily = await api().get("/api/reports/chart").set(h).query({ mode: "day", date: day, category: first.body._id });
+    expect(daily.status).toBe(200);
+    expect(daily.body.items.find((item) => item.key === day).value).toBe(100);
+    expect(daily.body.items.reduce((sum, item) => sum + item.value, 0)).toBe(100);
+
+    const monthly = await api().get("/api/reports/chart").set(h).query({ mode: "month", date: day, category: first.body._id });
+    expect(monthly.body.items).toHaveLength(12);
+    expect(monthly.body.items.reduce((sum, item) => sum + item.value, 0)).toBe(100);
+
+    const yearly = await api().get("/api/reports/chart").set(h).query({ mode: "year", date: day, category: first.body._id });
+    expect(yearly.body.items).toHaveLength(6);
+    expect(yearly.body.items.reduce((sum, item) => sum + item.value, 0)).toBe(150);
+    expect((await api().get("/api/reports/chart").set(h).query({ mode: "day", date: day, category: "0123456789abcdef01234567" })).status).toBe(404);
+  });
+
   it("adds a custom khaata and shows its whole history and totals", async () => {
     const h = await setupOwner();
     const cat = await api().post("/api/categories").set(h).send({ name: "Bhoosa", unit: "bori", color: "wheat", icon: "wheat" });

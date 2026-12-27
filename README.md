@@ -29,13 +29,22 @@ To use MongoDB Atlas instead, fill `MONGODB_URI` (or the USER / PASSWORD / HOST 
 
 | Screen | What it does |
 | --- | --- |
-| Dashboard | Daily and monthly totals, outstanding balances, payroll, six-month chart, and quick expense entry |
+| Dashboard | Daily and monthly totals, outstanding balances, payroll, interactive Day/Month/Year spending chart, and quick expense entry |
 | Categories | Category cards with custom icons, colors, units, and budgets |
-| Category details | Lifetime, monthly, yearly, and date-range totals; average rate and interval; suppliers; 12-month chart; full entry history and CSV export |
+| Category details | Lifetime, monthly, yearly, and date-range totals; average rate and interval; suppliers; interactive Day/Month/Year spending chart; full entry history and CSV export |
 | Expenses | Daily entries with month, category, payment, and search filters; CSV export |
 | Payables | Outstanding balances by supplier; payments apply to the oldest entries first |
 | Workers & payroll | Monthly salaries, advances, bonuses, and payment status |
-| Settings | Profile, farm details, users and roles, lock PIN, auto-lock, offline sync, and archived categories |
+| Settings | Profile, farm details, users and roles, lock PIN, auto-lock, offline sync, archived categories, backups and data reset |
+
+## Backups and reset
+
+The farm owner can download a full JSON backup or an export for a selected day or month in Settings › Offline & Data.
+Full backups include categories, entries, workers, month-closes and farm details, but never sign-in accounts. Keep the
+downloaded file somewhere safe; backups are downloaded on demand and are not stored automatically by the app.
+Restore accepts a full backup from the same farm and replaces its business records and farm details while preserving
+all sign-in accounts. Reset permanently removes categories, entries, workers, payroll records and month-closes while
+preserving the farm profile and sign-in accounts. Sync or discard offline entries on every device before restoring or resetting.
 
 ## Sign-in, lock screen and offline
 

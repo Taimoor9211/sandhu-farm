@@ -54,7 +54,7 @@ function query(params) {
   return s ? `?${s}` : "";
 }
 
-const NO_COPY = /^\/auth\//;
+const NO_COPY = /^\/(?:auth\/|settings\/backup)/;
 
 export async function request(method, path, { body, params, signal, headers } = {}) {
   const url = `${path}${query(params)}`;

@@ -2,7 +2,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, CalendarDays, HandCoins, Plus, Sprout, Users, Wallet } from "lucide-react";
 import { Button } from "@/components/Button";
 import { Card, CardTitle } from "@/components/Card";
-import { BarChart, ShareList } from "@/components/Charts";
+import { ShareList, SpendingChart } from "@/components/Charts";
 import { CategoryIcon, EmptyState, PageState } from "@/components/Misc";
 import { Page } from "@/components/PageHeader";
 import { StatCard, StatRow } from "@/components/StatCard";
@@ -10,7 +10,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useData } from "@/context/DataContext";
 import { useEntry } from "@/context/EntryContext";
 import { useApi } from "@/hooks/useApi";
-import { monthName, monthShort, relDay } from "@/lib/dates";
+import { monthName, relDay } from "@/lib/dates";
 import { METHOD_LABEL, pctChange, qtyText, rs, rsShort, entries } from "@/lib/format";
 import { colorOf } from "@/lib/palette";
 
@@ -71,10 +71,7 @@ export function DashboardPage() {
       </StatRow>
 
       <div className="grid gap-4 lg:grid-cols-[1.5fr_1fr]">
-        <Card>
-          <CardTitle title="Last 6 months" hint="Total expenses by month" />
-          <BarChart data={data.series.map((s) => ({ key: s.month, label: monthShort(s.month), value: s.total, tip: monthName(s.month) }))} height={220} />
-        </Card>
+        <SpendingChart title="Farm Spending" hint="Total expenses" />
         <Card>
           <CardTitle
             title="Where the money went"

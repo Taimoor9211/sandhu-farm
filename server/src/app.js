@@ -22,6 +22,7 @@ export function createApp() {
   app.use(helmet({ contentSecurityPolicy: false }));
   app.use(cors({ origin: env.clientOrigins, credentials: true }));
   app.use(compression());
+  app.use("/api/settings/restore", express.json({ limit: "15mb" }));
   app.use(express.json({ limit: "2mb" }));
   if (!env.isTest) app.use(morgan(env.isProd ? "combined" : "dev"));
   app.use("/api", apiLimiter);

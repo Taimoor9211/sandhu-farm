@@ -1,12 +1,15 @@
+import mongoose from "mongoose";
 import { z } from "zod";
+import { Category } from "../models/Category.js";
 import { Expense } from "../models/Expense.js";
 import { MonthClose } from "../models/MonthClose.js";
 import { ApiError } from "../utils/ApiError.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
-import { MONTH, monthRange, shiftMonth, today } from "../utils/dates.js";
+import { DAY, MONTH, monthRange, shiftMonth, today } from "../utils/dates.js";
 
 export const schemas = {
   month: z.object({ month: z.string().regex(MONTH).optional() }),
+  chart: z.object({ mode: z.enum(["day", "month", "year"]), date: z.string().regex(DAY), category: z.string().regex(/^[a-f\d]{24}$/i).optional() }),
   close: z.object({ month: z.string().regex(MONTH), note: z.string().trim().max(500).optional() }),
 };
 
@@ -67,6 +70,73 @@ export const dashboard = asyncHandler(async (_req, res) => {
     return { month: mm, total: months.find((x) => x._id === mm)?.total ?? 0 };
   });
   res.json({ today: day, todayTotal: todayAgg[0]?.total ?? 0, todayCount: todayAgg[0]?.count ?? 0, report, series, recent });
+});
+
+const pad2 = (value) => String(value).padStart(2, "0");
+const monthDays = (month) => {
+  const [year, number] = month.split("-").map(Number);
+  return new Date(Date.UTC(year, number, 0)).getUTCDate();
+};
+const monthLabel = (month) => {
+  const [year, number] = month.split("-").map(Number);
+  return new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(year, number - 1, 1)));
+};
+const dayLabel = (date) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
+
+/** Daily, monthly, or yearly spending buckets for the overview and category charts. */
+export const chart = asyncHandler(async (req, res) => {
+  const { mode, date, category } = req.query;
+  const anchorYear = Number(date.slice(0, 4));
+  const categoryId = category ? new mongoose.Types.ObjectId(category) : undefined;
+  if (categoryId && !(await Category.exists({ _id: categoryId }))) throw ApiError.notFound("That category does not exist");
+
+  let from;
+  let to;
+  let rangeLabel;
+  let buckets;
+  let groupBy;
+  if (mode === "day") {
+    const month = date.slice(0, 7);
+    const count = monthDays(month);
+    from = `${month}-01`;
+    to = `${month}-${count}`;
+    rangeLabel = monthLabel(month);
+    groupBy = "$date";
+    buckets = Array.from({ length: count }, (_, index) => {
+      const day = `${month}-${pad2(index + 1)}`;
+      return { key: day, label: String(index + 1), tip: dayLabel(day) };
+    });
+  } else if (mode === "month") {
+    from = `${anchorYear}-01-01`;
+    to = `${anchorYear}-12-31`;
+    rangeLabel = String(anchorYear);
+    groupBy = { $substrCP: ["$date", 0, 7] };
+    buckets = Array.from({ length: 12 }, (_, index) => {
+      const month = `${anchorYear}-${pad2(index + 1)}`;
+      return { key: month, label: new Intl.DateTimeFormat("en-GB", { month: "short", timeZone: "UTC" }).format(new Date(Date.UTC(anchorYear, index, 1))), tip: monthLabel(month) };
+    });
+  } else {
+    const firstYear = anchorYear - 5;
+    from = `${firstYear}-01-01`;
+    to = `${anchorYear}-12-31`;
+    rangeLabel = `${firstYear} – ${anchorYear}`;
+    groupBy = { $substrCP: ["$date", 0, 4] };
+    buckets = Array.from({ length: 6 }, (_, index) => {
+      const year = String(firstYear + index);
+      return { key: year, label: year, tip: year };
+    });
+  }
+
+  const filter = { date: { $gte: from, $lte: to }, ...(categoryId && { category: categoryId }) };
+  const totals = await Expense.aggregate([
+    { $match: filter },
+    { $group: { _id: groupBy, value: { $sum: "$amount" }, count: { $sum: 1 } } },
+  ]);
+  const byKey = new Map(totals.map((entry) => [String(entry._id), entry]));
+  res.json({
+    rangeLabel,
+    items: buckets.map((bucket) => ({ ...bucket, value: byKey.get(bucket.key)?.value ?? 0, count: byKey.get(bucket.key)?.count ?? 0 })),
+  });
 });
 
 export const listCloses = asyncHandler(async (_req, res) => res.json({ items: await MonthClose.find().sort({ month: -1 }).lean() }));

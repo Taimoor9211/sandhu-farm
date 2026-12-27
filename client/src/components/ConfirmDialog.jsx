@@ -8,8 +8,7 @@ export function ConfirmDialog({ open, onOpenChange, title, text, confirm = "Dele
   const go = async () => {
     setBusy(true);
     try {
-      await onConfirm();
-      onOpenChange(false);
+      if ((await onConfirm()) !== false) onOpenChange(false);
     } finally {
       setBusy(false);
     }

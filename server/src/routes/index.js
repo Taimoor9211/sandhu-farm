@@ -34,6 +34,9 @@ api.use(idempotency);
 
 api.get("/settings", settings.get);
 api.put("/settings", ownerOnly, body(settings.schema), settings.put);
+api.get("/settings/backup", ownerOnly, query(settings.schemas.backupQuery), settings.backup);
+api.post("/settings/reset", ownerOnly, body(settings.schemas.reset), settings.reset);
+api.post("/settings/restore", ownerOnly, body(settings.schemas.restore), settings.restore);
 
 api.get("/users", ownerOnly, users.list);
 api.post("/users", ownerOnly, body(users.schemas.create), users.create);
@@ -67,6 +70,7 @@ api.delete("/workers/:id", canWrite, workers.remove);
 api.post("/workers/:id/pay", canWrite, body(workers.schemas.pay), workers.pay);
 
 api.get("/reports/dashboard", report.dashboard);
+api.get("/reports/chart", query(report.schemas.chart), report.chart);
 api.get("/reports/month", query(report.schemas.month), report.month);
 api.get("/month-closes", report.listCloses);
 api.post("/month-closes", canWrite, body(report.schemas.close), report.close);

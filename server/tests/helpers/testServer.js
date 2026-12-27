@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import { MongoMemoryServer } from "mongodb-memory-server";
+import { MongoMemoryReplSet } from "mongodb-memory-server";
 import request from "supertest";
 import { createApp } from "../../src/app.js";
 import { connectDb, disconnectDb } from "../../src/db.js";
@@ -10,7 +10,7 @@ export const app = createApp();
 export const api = () => request(app);
 
 export async function startDb() {
-  mongod = await MongoMemoryServer.create();
+  mongod = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
   process.env.MONGODB_URI = mongod.getUri("sandhu_test");
   await connectDb(process.env.MONGODB_URI);
 }

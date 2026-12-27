@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { Archive, ArrowLeft, CalendarClock, Download, HandCoins, Package, Pencil, Plus, Repeat, Wallet } from "lucide-react";
 import { Button } from "@/components/Button";
 import { Card, CardTitle } from "@/components/Card";
-import { BarChart, ShareList } from "@/components/Charts";
+import { ShareList, SpendingChart } from "@/components/Charts";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { FilterSection } from "@/components/FilterSection";
 import { TextInput } from "@/components/Field";
@@ -20,7 +20,7 @@ import { useApi } from "@/hooks/useApi";
 import { api } from "@/lib/api";
 import { send } from "@/lib/offlineQueue";
 import { downloadCsv } from "@/lib/csv";
-import { dayText, monthName, monthShort, thisMonth, today } from "@/lib/dates";
+import { dayText, monthName, thisMonth, today } from "@/lib/dates";
 import { METHOD_LABEL, qtyText, rs, rsShort, entries as entriesText } from "@/lib/format";
 import { colorOf } from "@/lib/palette";
 import { ExpenseTable } from "../expenses/components/ExpenseTable";
@@ -65,7 +65,7 @@ export function CategoryDetailPage() {
     );
   if (!summary.data) return <PageState error={summary.loading ? null : summary.error} />;
 
-  const { category: c, totals: t, series, parties, thisMonth: now } = summary.data;
+  const { category: c, totals: t, parties, thisMonth: now } = summary.data;
   const color = colorOf(c.color);
   const unit = c.unit;
 
@@ -189,10 +189,7 @@ export function CategoryDetailPage() {
       )}
 
       <div className="grid gap-4 lg:grid-cols-[1.6fr_1fr]">
-        <Card>
-          <CardTitle title="Last 12 months" hint={`What ${c.name} cost each month`} />
-          <BarChart data={series.map((s) => ({ key: s.month, label: monthShort(s.month), value: s.total, tip: `${monthName(s.month)}${unit && s.qty ? ` · ${qtyText(s.qty, unit)}` : ""} · ${entriesText(s.count)}` }))} height={210} />
-        </Card>
+        <SpendingChart category={id} title={`${c.name} Spending`} hint={`Total expenses in ${c.name}`} />
         <Card>
           <CardTitle title="Top suppliers" hint="Suppliers ranked by amount" />
           <ShareList
