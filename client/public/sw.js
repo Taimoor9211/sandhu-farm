@@ -1,8 +1,8 @@
 /* Lets the app open without the internet: its own files are kept on the device. Requests to the server (/api) are
    never touched here; the app keeps its own copy of those answers and its own queue of changes. */
 
-const SHELL = "sandhu-farm-shell-v4";
-const FILES = "sandhu-farm-files-v4";
+const SHELL = "sandhu-farm-shell-v5";
+const FILES = "sandhu-farm-files-v5";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(SHELL).then((c) => c.addAll(["/", "/sandhu-farm-logo.png", "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png", "/manifest.webmanifest"])).then(() => self.skipWaiting()));
@@ -18,7 +18,12 @@ self.addEventListener("activate", (event) => {
 });
 
 const put = (name, request, response) => {
-  if (response && response.ok) caches.open(name).then((c) => c.put(request, response.clone()));
+  if (response?.ok) {
+    const copy = response.clone();
+    caches.open(name)
+      .then((cache) => cache.put(request, copy))
+      .catch((error) => console.warn("Unable to cache response.", error));
+  }
   return response;
 };
 
