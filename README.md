@@ -29,7 +29,7 @@ To use MongoDB Atlas instead, fill `MONGODB_URI` (or the USER / PASSWORD / HOST 
 
 | Screen | What it does |
 | --- | --- |
-| Dashboard | Daily and monthly totals, outstanding balances, payroll, interactive Day/Month/Year spending chart, and quick expense entry |
+| Dashboard | Daily and monthly totals, outstanding balances, payroll, interactive Day/Month/Year spending chart, category-spend donut, and quick expense entry |
 | Categories | Category cards with custom icons, colors, units, and budgets |
 | Category details | Lifetime, monthly, yearly, and date-range totals; average rate and interval; suppliers; interactive Day/Month/Year spending chart; full entry history and CSV export |
 | Expenses | Daily entries with month, category, payment, and search filters; CSV export |

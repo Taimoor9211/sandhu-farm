@@ -2,9 +2,10 @@ import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, CalendarDays, HandCoins, Plus, Sprout, Users, Wallet } from "lucide-react";
 import { Button } from "@/components/Button";
 import { Card, CardTitle } from "@/components/Card";
-import { ShareList, SpendingChart } from "@/components/Charts";
+import { SpendingChart } from "@/components/Charts";
 import { CategoryIcon, EmptyState, PageState } from "@/components/Misc";
 import { Page } from "@/components/PageHeader";
+import { SpendingDonutChart } from "@/components/SpendingDonutChart";
 import { StatCard, StatRow } from "@/components/StatCard";
 import { useAuth } from "@/context/AuthContext";
 import { useData } from "@/context/DataContext";
@@ -12,7 +13,6 @@ import { useEntry } from "@/context/EntryContext";
 import { useApi } from "@/hooks/useApi";
 import { monthName, relDay } from "@/lib/dates";
 import { METHOD_LABEL, pctChange, qtyText, rs, rsShort, entries } from "@/lib/format";
-import { colorOf } from "@/lib/palette";
 
 function greeting() {
   const h = new Date().getHours();
@@ -72,23 +72,15 @@ export function DashboardPage() {
 
       <div className="grid gap-4 lg:grid-cols-[1.5fr_1fr]">
         <SpendingChart title="Farm Spending" hint="Total expenses" />
-        <Card>
-          <CardTitle
-            title="Where the money went"
-            hint={monthName(r.month)}
-            action={
-              <Link to="/expenses" className="text-[12.5px] font-semibold text-fern-700 hover:underline dark:text-fern-300">
-                All entries
-              </Link>
-            }
-          />
-          <ShareList
-            rows={r.byCategory.slice(0, 7).map((c) => ({ key: c.category, label: c.name, value: c.total, color: colorOf(c.color).solid, icon: <CategoryIcon category={c} size="sm" />, sub: qtyText(c.qty, c.unit) || undefined }))}
-            total={r.total}
-            onPick={(row) => navigate(`/categories/${row.key}`)}
-            empty="Nothing spent this month yet"
-          />
-        </Card>
+        <SpendingDonutChart
+          data={r.byCategory}
+          total={r.total}
+          title="Where the money went"
+          hint={monthName(r.month)}
+          onPick={(row) => navigate(`/categories/${row.key}`)}
+          action={<Link to="/expenses" className="text-[12.5px] font-semibold text-fern-700 hover:underline dark:text-fern-300">All entries</Link>}
+          empty="Nothing spent this month yet"
+        />
       </div>
 
       <Card className="p-3 sm:p-5">
