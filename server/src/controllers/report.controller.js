@@ -18,7 +18,7 @@ async function monthReport(month) {
       { $group: { _id: "$category", total: { $sum: "$amount" }, qty: { $sum: { $ifNull: ["$qty", 0] } }, count: { $sum: 1 } } },
       { $lookup: { from: "categories", localField: "_id", foreignField: "_id", as: "cat" } },
       { $unwind: "$cat" },
-      { $project: { _id: 0, category: "$_id", name: "$cat.name", urdu: "$cat.urdu", icon: "$cat.icon", color: "$cat.color", unit: "$cat.unit", budget: "$cat.budget", total: 1, qty: 1, count: 1 } },
+      { $project: { _id: 0, category: "$_id", name: "$cat.name", icon: "$cat.icon", color: "$cat.color", unit: "$cat.unit", budget: "$cat.budget", total: 1, qty: 1, count: 1 } },
       { $sort: { total: -1 } },
     ]),
     Expense.aggregate([{ $match: match }, { $group: { _id: "$method", total: { $sum: "$amount" }, count: { $sum: 1 } } }, { $sort: { total: -1 } }]),
@@ -44,14 +44,14 @@ async function monthReport(month) {
   };
 }
 
-/** Everything the month-end hisaab needs, for one month. */
+/** Monthly totals and breakdowns for reports. */
 export const month = asyncHandler(async (req, res) => {
   const m = req.query.month ?? today().slice(0, 7);
   const [report, closed] = await Promise.all([monthReport(m), MonthClose.findOne({ month: m }).lean()]);
   res.json({ ...report, closed });
 });
 
-/** The dashboard: today, this month against last, outstanding udhaar, 6 months of totals and the latest entries. */
+/** Dashboard totals, spending trends, outstanding balances, and recent entries. */
 export const dashboard = asyncHandler(async (_req, res) => {
   const day = today();
   const m = day.slice(0, 7);

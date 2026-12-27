@@ -10,7 +10,7 @@ import { today } from "@/lib/dates";
 import { METHOD_LABEL, rs } from "@/lib/format";
 
 /**
- * Pays udhaar: either one entry (`entry`) or a party's whole balance, oldest first (`party` + `due`).
+ * Records a payment for one entry or settles a payee's oldest outstanding entries first.
  */
 export function PayDialog({ open, onOpenChange, entry, party, due }) {
   const { changed } = useData();
@@ -48,7 +48,7 @@ export function PayDialog({ open, onOpenChange, entry, party, due }) {
       <DialogContent className="sm:max-w-[460px]">
         <form onSubmit={save} className="space-y-4">
           <DialogHeader className="pt-1 pr-10">
-            <DialogTitle className="text-[19px] font-bold">Pay udhaar</DialogTitle>
+            <DialogTitle className="text-[19px] font-bold">Record payment</DialogTitle>
             <DialogDescription>
               {entry?.party ?? party} is owed <strong className="text-foreground">{rs(left)}</strong>
               {entry ? ` for ${entry.item || entry.category?.name}` : " in total; oldest entries are paid first."}

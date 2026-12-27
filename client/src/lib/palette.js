@@ -25,7 +25,7 @@ import {
   Zap,
 } from "lucide-react";
 
-/** The colours a khaata can wear: a soft tile and a strong ink, for light and dark. */
+/** Category colors with accessible backgrounds and foregrounds for light and dark themes. */
 export const COLORS = {
   fern: { solid: "#2f9a5e", soft: "#e3f5ea", ink: "#1d6b43" },
   wheat: { solid: "#d99a1e", soft: "#fbf0d2", ink: "#865215" },
@@ -70,4 +70,4 @@ export const ICONS = {
 };
 export const iconOf = (key) => ICONS[key] ?? Wallet;
 
-export const UNITS = ["", "bori", "kg", "maund", "litre", "bag", "trolley", "gaddi", "piece", "dozen", "hour", "day", "acre"];
+export const UNITS = ["", "bag", "kg", "tonne", "litre", "trolley", "bundle", "piece", "dozen", "hour", "day", "acre"];

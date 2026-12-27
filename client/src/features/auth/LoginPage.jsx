@@ -96,7 +96,7 @@ export function LoginPage() {
             ? "Create a private farm workspace with your own owner account."
             : isPinSetup
               ? "The farm owner needs to verify once and choose a PIN. PINs for others can be assigned in Settings."
-              : "Sign in to the farm's hisaab."}
+              : "Sign in to your farm account."}
         </p>
 
         {ended && !createAccount && !isPinSetup && <p className="mt-4 rounded-xl bg-wheat-50 px-3 py-2.5 text-left text-[13px] text-wheat-800 dark:bg-wheat-800/30 dark:text-wheat-100">{ended}</p>}

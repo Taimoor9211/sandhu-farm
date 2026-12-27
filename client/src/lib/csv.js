@@ -1,4 +1,4 @@
-/** Downloads rows as a CSV file that Excel opens with Urdu and commas intact. */
+/** Downloads CSV rows with Unicode text and commas preserved. */
 export function downloadCsv(name, header, rows) {
   const cell = (v) => {
     const s = v === undefined || v === null ? "" : String(v);

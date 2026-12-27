@@ -4,11 +4,11 @@ import { BookOpenText, HandCoins, LayoutGrid, NotebookPen, Settings, Users } fro
 export const SECTIONS = [
   { items: [{ title: "Dashboard", icon: LayoutGrid, href: "/" }] },
   {
-    label: "Hisaab",
+    label: "Accounting",
     items: [
-      { title: "Khaate", hint: "Categories", icon: BookOpenText, href: "/categories" },
-      { title: "Rozana kharcha", hint: "All entries", icon: NotebookPen, href: "/expenses" },
-      { title: "Udhaar", hint: "Parties & dues", icon: HandCoins, href: "/parties" },
+      { title: "Categories", hint: "Expense categories", icon: BookOpenText, href: "/categories" },
+      { title: "Expenses", hint: "All entries", icon: NotebookPen, href: "/expenses" },
+      { title: "Payables", hint: "Suppliers & balances", icon: HandCoins, href: "/parties" },
     ],
   },
   {
@@ -22,7 +22,7 @@ export const SECTIONS = [
 
 export const NAV_ITEMS = SECTIONS.flatMap((s) => s.items);
 
-/** "Hisaab › Khaate": the side bar section, then the screen. */
+/** The sidebar section and screen name for a given path. */
 export function crumbsFor(path) {
   const href = `/${path.split("/")[1]}`;
   for (const section of SECTIONS) {

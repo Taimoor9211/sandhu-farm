@@ -13,7 +13,7 @@ import { qtyText, rs, rsShort, entries } from "@/lib/format";
 import { colorOf } from "@/lib/palette";
 import { CategoryDialog } from "./components/CategoryDialog";
 
-/** One khaata as a card: this month, all time, how much was bought, when last. Clicking opens its whole history. */
+/** A category card showing monthly and lifetime totals. Select it to view its history. */
 function CategoryCard({ c, i, onOpen }) {
   const s = c.stats;
   const color = colorOf(c.color);
@@ -33,11 +33,10 @@ function CategoryCard({ c, i, onOpen }) {
         <div className="min-w-0 flex-1">
           <p className="truncate text-[15px] font-semibold group-hover:text-fern-700 dark:group-hover:text-fern-300">{c.name}</p>
           <p className="truncate text-[12px] text-muted-foreground">
-            {c.urdu && <span className="mr-1.5">{c.urdu}</span>}
             {c.unit ? `per ${c.unit}` : "amount only"}
           </p>
         </div>
-        {s.due > 0 && <Badge tone="wheat">Udhaar</Badge>}
+        {s.due > 0 && <Badge tone="wheat">Due</Badge>}
       </div>
       <div className="mt-4 flex items-end justify-between gap-2">
         <div>
@@ -66,31 +65,31 @@ function CategoryCard({ c, i, onOpen }) {
   );
 }
 
-/** Khaate: every kind of spending the farm keeps a separate account of, and the button to make a new one. */
+/** Categories for organizing farm expenses. */
 export function CategoriesPage() {
   const { categories, loaded } = useData();
   const { canWrite } = useAuth();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
-  const shown = categories.filter((c) => `${c.name} ${c.urdu ?? ""} ${c.description ?? ""}`.toLowerCase().includes(q.toLowerCase()));
+  const shown = categories.filter((c) => `${c.name} ${c.description ?? ""}`.toLowerCase().includes(q.toLowerCase()));
   const monthTotal = categories.reduce((s, c) => s + c.stats.month, 0);
 
   return (
     <Page>
       <PageHeader
-        title="Khaate"
-        description={`${categories.length} khaate · ${rs(monthTotal)} spent in ${monthName(thisMonth())}. Open one to see everything ever written in it.`}
+        title="Categories"
+        description={`${categories.length} categories · ${rs(monthTotal)} spent in ${monthName(thisMonth())}. Select a category to view its history.`}
         actions={
           canWrite && (
             <Button size="md" onClick={() => setOpen(true)}>
-              <Plus /> New khaata
+              <Plus /> New category
             </Button>
           )
         }
       >
         <FilterSection
-          search={<SearchInput value={q} onChange={setQ} placeholder="Find a khaata…" className="w-full min-w-0" />}
+          search={<SearchInput value={q} onChange={setQ} placeholder="Search categories…" className="w-full min-w-0" />}
           canClear={Boolean(q)}
           onClear={() => setQ("")}
         />
@@ -105,13 +104,13 @@ export function CategoriesPage() {
           {canWrite && !q && (
             <button type="button" onClick={() => setOpen(true)} className="flex min-h-[180px] flex-col items-center justify-center gap-2 rounded-[22px] border-2 border-dashed border-border text-muted-foreground transition hover:border-fern-400 hover:bg-fern-50/50 hover:text-fern-700 dark:hover:bg-fern-900/20">
               <Plus className="size-6" />
-              <span className="text-[14px] font-semibold">Make a custom khaata</span>
-              <span className="text-[12px]">Bhoosa, tubewell, bhains, anything</span>
+              <span className="text-[14px] font-semibold">Create a category</span>
+              <span className="text-[12px]">For example, feed, fuel, or veterinary care</span>
             </button>
           )}
         </div>
       ) : (
-        <EmptyState icon={BookOpenText} title="No khaata found" text={q ? "Try another word." : "Make your first khaata to start keeping hisaab."} />
+        <EmptyState icon={BookOpenText} title="No categories found" text={q ? "Try a different search." : "Create your first category to start recording expenses."} />
       )}
       <CategoryDialog open={open} onOpenChange={setOpen} onSaved={(c) => navigate(`/categories/${c._id}`)} />
     </Page>

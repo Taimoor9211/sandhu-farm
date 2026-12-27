@@ -28,7 +28,7 @@ function warmUp() {
 }
 
 /**
- * What nearly every screen needs: the khaate with their totals and the farm's details. `version` goes up after any
+ * Shared screen data: categories, their totals, and farm details. `version` goes up after any
  * change to entries (and after offline entries are synced), so open screens load again.
  */
 export function DataProvider({ children }) {
@@ -66,7 +66,7 @@ export function DataProvider({ children }) {
     warmUp();
   }, [loadCategories]);
 
-  /** Call after anything that changes entries or khaate. */
+  /** Call after anything that changes entries or categories. */
   const changed = useCallback(() => {
     setVersion((v) => v + 1);
     loadCategories().catch(() => {});
@@ -77,7 +77,7 @@ export function DataProvider({ children }) {
     return () => window.removeEventListener("sandhu-farm:synced", changed);
   }, [changed]);
 
-  // a khaata made offline can be used straight away, before it reaches the server
+  // A category created offline can be used before it reaches the server.
   const all = useMemo(() => {
     const extra = pendingCreates(items, "/categories").filter((p) => !categories.some((c) => c._id === p._id));
     return [...categories, ...extra.map((p) => ({ icon: "wallet", color: "fern", unit: "", kind: "expense", ...p, stats: EMPTY_STATS }))];

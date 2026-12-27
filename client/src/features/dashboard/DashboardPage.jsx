@@ -16,10 +16,10 @@ import { colorOf } from "@/lib/palette";
 
 function greeting() {
   const h = new Date().getHours();
-  return h < 12 ? "Subah bakhair" : h < 17 ? "Assalam o Alaikum" : "Shaam bakhair";
+  return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
 }
 
-/** The first screen: today, this month against last, udhaar, six months of spending, where the money went and the latest entries. */
+/** The first screen: daily and monthly totals, payables, spending trends, and recent entries. */
 export function DashboardPage() {
   const navigate = useNavigate();
   const { user, canWrite } = useAuth();
@@ -29,7 +29,7 @@ export function DashboardPage() {
   if (!data) return <PageState error={loading ? null : error} />;
   const r = data.report;
   const change = pctChange(r.total, r.prevTotal);
-  // quick-add: the khaate used most this month first
+  // Show the categories used most this month first.
   const quick = [...categories].sort((a, b) => b.stats.month - a.stats.month || b.stats.count - a.stats.count).slice(0, 6);
 
   return (
@@ -57,7 +57,7 @@ export function DashboardPage() {
               </button>
             ))}
             <Link to="/categories" className="flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-wheat-200 hover:text-white">
-              All khaate <ArrowRight className="size-3.5" />
+              All categories <ArrowRight className="size-3.5" />
             </Link>
           </div>
         )}
@@ -66,13 +66,13 @@ export function DashboardPage() {
       <StatRow>
         <StatCard value={rsShort(data.todayTotal)} label="Spent today" note={entries(data.todayCount)} icon={CalendarDays} tone="sky" onClick={() => navigate("/expenses")} />
         <StatCard value={rsShort(r.total)} label={`This month · ${monthName(r.month, "short")}`} change={change} icon={Wallet} tone="fern" delay={0.05} onClick={() => navigate("/expenses")} />
-        <StatCard value={rsShort(r.dueAll)} label="Udhaar left" note={r.dueAll ? "Owed to parties" : "Nothing owed"} icon={HandCoins} tone="wheat" delay={0.1} onClick={() => navigate("/parties")} />
+        <StatCard value={rsShort(r.dueAll)} label="Amount due" note={r.dueAll ? "Owed to suppliers" : "Nothing owed"} icon={HandCoins} tone="wheat" delay={0.1} onClick={() => navigate("/parties")} />
         <StatCard value={rsShort(r.salaries)} label="Salaries this month" note="Salary, advance, bonus" icon={Users} tone="plum" delay={0.15} onClick={() => navigate("/workers")} />
       </StatRow>
 
       <div className="grid gap-4 lg:grid-cols-[1.5fr_1fr]">
         <Card>
-          <CardTitle title="Last 6 months" hint="Total kharcha each month" />
+          <CardTitle title="Last 6 months" hint="Total expenses by month" />
           <BarChart data={data.series.map((s) => ({ key: s.month, label: monthShort(s.month), value: s.total, tip: monthName(s.month) }))} height={220} />
         </Card>
         <Card>
@@ -124,7 +124,7 @@ export function DashboardPage() {
             ))}
           </ul>
         ) : (
-          <EmptyState icon={Sprout} title="No entries yet" text="Add your first kharcha: khal, diesel, salary, anything." action={canWrite && <Button size="md" onClick={() => openEntry()}><Plus /> Add kharcha</Button>} />
+          <EmptyState icon={Sprout} title="No entries yet" text="Add your first expense to get started." action={canWrite && <Button size="md" onClick={() => openEntry()}><Plus /> Add expense</Button>} />
         )}
       </Card>
     </Page>

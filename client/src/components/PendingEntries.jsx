@@ -8,7 +8,7 @@ import { dropFailed, useQueue } from "@/lib/offlineQueue";
 
 /**
  * Entries made offline that have not reached the server yet, and any the server refused when they arrived.
- * Shown on top of the entry lists so nothing typed offline seems to vanish. `category` limits it to one khaata.
+ * Shows offline entries above the list. `category` limits the view to one category.
  */
 export function PendingEntries({ category }) {
   const { items, failed } = useQueue();

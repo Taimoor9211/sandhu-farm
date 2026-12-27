@@ -29,7 +29,7 @@ function RowMenu({ entry, onPay, onDelete }) {
           </DropdownMenu.Item>
           {entry.amount > entry.paid && (
             <DropdownMenu.Item className={item} onSelect={onPay}>
-              <HandCoins className="size-4" /> Pay udhaar
+              <HandCoins className="size-4" /> Record payment
             </DropdownMenu.Item>
           )}
           <DropdownMenu.Separator className="my-1 h-px bg-border" />
@@ -43,8 +43,8 @@ function RowMenu({ entry, onPay, onDelete }) {
 }
 
 /**
- * Entries grouped under their day, with each day's total. `showCategory` is off on a khaata's own page,
- * where every row is the same khaata.
+ * Entries grouped by day, with each day's total. `showCategory` is off on a category page,
+ * where every row uses the same category.
  */
 export function ExpenseTable({ items, showCategory = true }) {
   const { canWrite } = useAuth();
@@ -73,7 +73,7 @@ export function ExpenseTable({ items, showCategory = true }) {
   const methodBadge = (e) => {
     const due = e.amount - e.paid;
     if (e.method !== "credit") return <Badge>{METHOD_LABEL[e.method]}</Badge>;
-    return due > 0 ? <Badge tone="wheat">Udhaar · {rs(due)} left</Badge> : <Badge tone="fern">Udhaar · cleared</Badge>;
+    return due > 0 ? <Badge tone="wheat">Due · {rs(due)} remaining</Badge> : <Badge tone="fern">Credit · settled</Badge>;
   };
 
   return (
@@ -123,7 +123,7 @@ export function ExpenseTable({ items, showCategory = true }) {
       <table className="w-full min-w-[720px] text-[13.5px]">
         <thead>
           <tr className="border-b border-border text-left text-[11.5px] font-semibold tracking-wide text-muted-foreground uppercase">
-            <th className="py-2.5 pr-3 pl-1 font-semibold">{showCategory ? "Khaata / item" : "Item"}</th>
+            <th className="py-2.5 pr-3 pl-1 font-semibold">{showCategory ? "Category / item" : "Item"}</th>
             <th className="px-3 py-2.5 font-semibold">Qty × rate</th>
             <th className="px-3 py-2.5 font-semibold">Party</th>
             <th className="px-3 py-2.5 font-semibold">Paid by</th>
@@ -169,9 +169,9 @@ export function ExpenseTable({ items, showCategory = true }) {
                     <td className="px-3 py-2.5">
                       {e.method === "credit" ? (
                         due > 0 ? (
-                          <Badge tone="wheat">Udhaar · {rs(due)} left</Badge>
+                          <Badge tone="wheat">Due · {rs(due)} remaining</Badge>
                         ) : (
-                          <Badge tone="fern">Udhaar · cleared</Badge>
+                          <Badge tone="fern">Credit · settled</Badge>
                         )
                       ) : (
                         <Badge>{METHOD_LABEL[e.method]}</Badge>

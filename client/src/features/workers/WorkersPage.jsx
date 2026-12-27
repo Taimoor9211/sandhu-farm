@@ -20,7 +20,7 @@ import { send } from "@/lib/offlineQueue";
 import { dayText, monthName, thisMonth, today } from "@/lib/dates";
 import { METHOD_LABEL, rs, rsShort } from "@/lib/format";
 
-const blankWorker = { name: "", role: "Labour", salary: "", phone: "", cnic: "", joined: "", note: "" };
+const blankWorker = { name: "", role: "Farm worker", salary: "", phone: "", cnic: "", joined: "", note: "" };
 
 function WorkerDialog({ open, onOpenChange, editing }) {
   const { changed } = useData();
@@ -59,10 +59,10 @@ function WorkerDialog({ open, onOpenChange, editing }) {
             <Field label="Name" error={errors.name}>
               <TextInput value={form.name} onChange={(e) => set({ name: e.target.value })} required autoFocus />
             </Field>
-            <Field label="Kaam (role)">
+            <Field label="Role">
               <TextInput list="roles" value={form.role} onChange={(e) => set({ role: e.target.value })} />
               <datalist id="roles">
-                {["Munshi", "Chowkidar", "Tractor driver", "Labour", "Gwala", "Mali", "Cook"].map((r) => (
+                {["Farm clerk", "Security guard", "Tractor driver", "Farm worker", "Dairy worker", "Groundskeeper", "Cook"].map((r) => (
                   <option key={r} value={r} />
                 ))}
               </datalist>
@@ -76,7 +76,7 @@ function WorkerDialog({ open, onOpenChange, editing }) {
             <Field label="CNIC">
               <TextInput value={form.cnic} onChange={(e) => set({ cnic: e.target.value })} placeholder="xxxxx-xxxxxxx-x" />
             </Field>
-            <Field label="Joined">
+            <Field label="Start date">
               <TextInput type="date" value={form.joined} onChange={(e) => set({ joined: e.target.value })} />
             </Field>
           </div>
@@ -130,8 +130,8 @@ function PayWorkerDialog({ row, month, onOpenChange }) {
               <Field label="Type">
                 <SelectInput value={form.type} onValueChange={(type) => setForm({ ...form, type })}>
                   <option value="salary">Salary</option>
-                  <option value="advance">Advance (peshgi)</option>
-                  <option value="bonus">Bonus / Eidi</option>
+                  <option value="advance">Advance</option>
+                  <option value="bonus">Bonus</option>
                 </SelectInput>
               </Field>
               <Field label="Amount (Rs)" error={error}>
@@ -157,7 +157,7 @@ function PayWorkerDialog({ row, month, onOpenChange }) {
                 Cancel
               </Button>
               <Button type="submit" size="md">
-                Give {form.type}
+                Record {form.type}
               </Button>
             </DialogFooter>
           </form>
@@ -186,7 +186,7 @@ export function WorkersPage() {
 
   const remove = async () => {
     const res = await send("DELETE", `/workers/${removing._id}`, undefined, { kind: "worker", title: `Remove ${removing.name}` });
-    toast.success(res?.queued ? "Saved; it syncs when online" : res?.deactivated ? `${removing.name} marked as left; past salaries are kept` : `${removing.name} removed`);
+    toast.success(res?.queued ? "Saved; it syncs when online" : res?.deactivated ? `${removing.name} marked inactive; payroll history was retained` : `${removing.name} removed`);
     changed();
   };
 
@@ -201,7 +201,7 @@ export function WorkersPage() {
     <Page>
       <PageHeader
         title="Workers & salary"
-        description="Monthly salaries, advances (peshgi) and bonuses. Every payment is written in the Salaries khaata."
+        description="Manage workers, monthly salaries, advances, and bonuses. Payroll payments are recorded as expenses."
         actions={
           canWrite && (
             <Button size="md" onClick={() => setAdding(true)}>
@@ -221,7 +221,7 @@ export function WorkersPage() {
       <StatRow>
         <StatCard value={rsShort(t.due)} label={`Salaries for ${monthName(month, "short")}`} note={`${data?.rows.length ?? 0} workers`} icon={Users} tone="plum" />
         <StatCard value={rsShort(t.given)} label="Given so far" note={t.bonus ? `incl. ${rs(t.bonus)} bonus` : "Salary and advances"} icon={Banknote} tone="fern" delay={0.05} />
-        <StatCard value={rsShort(t.advance)} label="Advances (peshgi)" note="Counted against salary" icon={Clock3} tone="sky" delay={0.1} />
+        <StatCard value={rsShort(t.advance)} label="Advances" note="Counted against salary" icon={Clock3} tone="sky" delay={0.1} />
         <StatCard value={rsShort(t.left)} label="Left to pay" note={t.left ? "Before the month is closed" : "Everyone is paid"} icon={BadgeCheck} tone={t.left ? "wheat" : "fern"} delay={0.15} />
       </StatRow>
 

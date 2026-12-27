@@ -16,8 +16,8 @@ const payment = new mongoose.Schema(
 );
 
 /**
- * One kharcha entry in a khaata. `amount` is what it cost; `paid` is how much of that has been handed
- * over. Bought on udhaar (`method: "credit"`) it starts at 0 paid and later payments are added to
+ * One expense entry in a category. `amount` is the total cost; `paid` is how much has been paid.
+ * Credit purchases start with the amount paid at the time and later payments are added to
  * `payments`, so the party's balance is amount − paid.
  * Salary entries also name the `worker`, the month they are for and whether it was salary, advance or bonus.
  */

@@ -37,8 +37,7 @@ function rangeOf(period, from, to) {
 }
 
 /**
- * One khaata, everything about it: how much it cost, how much was bought and at what rate, how often
- * it is bought, from whom, each month of the last year, and every entry ever written in it.
+ * Category totals, purchase history, suppliers, spending trends, and all recorded entries.
  */
 export function CategoryDetailPage() {
   const { id } = useParams();
@@ -61,7 +60,7 @@ export function CategoryDetailPage() {
   if (summary.error?.status === 404 || summary.error?.status === 400)
     return (
       <Page>
-        <EmptyState icon={Package} title="This khaata does not exist" action={<Button size="md" onClick={() => navigate("/categories")}>Back to khaate</Button>} />
+        <EmptyState icon={Package} title="This category does not exist" action={<Button size="md" onClick={() => navigate("/categories")}>Back to categories</Button>} />
       </Page>
     );
   if (!summary.data) return <PageState error={summary.loading ? null : summary.error} />;
@@ -73,7 +72,7 @@ export function CategoryDetailPage() {
   const exportCsv = async () => {
     const all = await api.get("/expenses", { category: id, ...range, limit: 1000 });
     downloadCsv(
-      `${c.name}-hisaab`,
+      `${c.name}-report`,
       ["Date", "Item", "Qty", "Unit", "Rate", "Amount", "Paid", "Due", "Party", "Paid by", "Note"],
       all.items.map((e) => [e.date, e.item, e.qty, e.unit, e.rate, e.amount, e.paid, e.amount - e.paid, e.party, METHOD_LABEL[e.method], e.note]),
     );
@@ -88,13 +87,12 @@ export function CategoryDetailPage() {
   return (
     <Page>
       <PageHeader
-        crumbs={["Hisaab", "Khaate", c.name]}
+        crumbs={["Accounting", "Categories", c.name]}
         title={
           <span className="flex items-center gap-3">
             <CategoryIcon category={c} size="lg" />
             <span className="min-w-0">
               {c.name}
-              {c.urdu && <span className="ml-2 text-[17px] font-medium sm:text-[20px] text-muted-foreground">{c.urdu}</span>}
               {c.archived && (
                 <Badge tone="muted" className="ml-2 align-middle">
                   Archived
@@ -108,7 +106,7 @@ export function CategoryDetailPage() {
           <>
             <Button variant="outline" size="md" asChild>
               <Link to="/categories">
-                <ArrowLeft /> Khaate
+                <ArrowLeft /> Categories
               </Link>
             </Button>
             <Button variant="outline" size="md" onClick={exportCsv} disabled={!t.count}>
@@ -120,7 +118,7 @@ export function CategoryDetailPage() {
                   <Pencil /> Edit
                 </Button>
                 {c.kind !== "salary" && (
-                  <Button variant="outline" size="md" onClick={() => setArchiving(true)} aria-label="Archive khaata">
+                  <Button variant="outline" size="md" onClick={() => setArchiving(true)} aria-label="Archive category">
                     <Archive />
                   </Button>
                 )}
@@ -175,13 +173,13 @@ export function CategoryDetailPage() {
         )}
         <StatCard
           value={t.avgGap ? `${Math.round(t.avgGap)} days` : "—"}
-          label="Bought every"
+          label="Average interval"
           note={t.last ? `Last: ${dayText(t.last)}${t.sinceLast !== null ? ` (${t.sinceLast === 0 ? "today" : t.sinceLast === 1 ? "yesterday" : `${t.sinceLast} days ago`})` : ""}` : "No entries yet"}
           icon={Repeat}
           tone="sky"
           delay={0.1}
         />
-        <StatCard value={rsShort(t.due)} label="Udhaar left" note={t.due ? "Open entries below" : "Nothing owed"} icon={HandCoins} tone={t.due ? "rose" : "plum"} delay={0.15} />
+        <StatCard value={rsShort(t.due)} label="Amount due" note={t.due ? "Open entries below" : "Nothing owed"} icon={HandCoins} tone={t.due ? "rose" : "plum"} delay={0.15} />
       </StatRow>
 
       {unit && t.minRate !== null && t.maxRate !== null && t.qty > 0 && (
@@ -196,7 +194,7 @@ export function CategoryDetailPage() {
           <BarChart data={series.map((s) => ({ key: s.month, label: monthShort(s.month), value: s.total, tip: `${monthName(s.month)}${unit && s.qty ? ` · ${qtyText(s.qty, unit)}` : ""} · ${entriesText(s.count)}` }))} height={210} />
         </Card>
         <Card>
-          <CardTitle title="Bought from" hint="Parties in this khaata, by amount" />
+          <CardTitle title="Top suppliers" hint="Suppliers ranked by amount" />
           <ShareList
             rows={parties.map((p) => ({
               key: p._id,
@@ -206,7 +204,7 @@ export function CategoryDetailPage() {
               sub: p.due > 0 ? `${rsShort(p.due)} due` : undefined,
             }))}
             total={t.total}
-            empty="No party names written yet"
+            empty="No suppliers recorded yet"
             onPick={canWrite ? (r) => { const p = parties.find((x) => x._id === r.key); if (p.due > 0) setPaying({ party: p._id, due: p.due }); } : undefined}
           />
         </Card>
@@ -230,12 +228,12 @@ export function CategoryDetailPage() {
         ) : entries.loading ? (
           <PageLoader />
         ) : (
-          <EmptyState icon={Package} title={`Nothing in ${c.name} yet`} text="Every bori, litre or payment you add here shows up in this list." action={canWrite && <Button size="md" onClick={() => openEntry({ category: id })}><Plus /> Add first entry</Button>} />
+          <EmptyState icon={Package} title={`No entries in ${c.name}`} text="Expenses added to this category will appear here." action={canWrite && <Button size="md" onClick={() => openEntry({ category: id })}><Plus /> Add first entry</Button>} />
         )}
       </Card>
 
       <CategoryDialog open={editing} onOpenChange={setEditing} editing={c} onSaved={() => summary.reload()} />
-      <ConfirmDialog open={archiving} onOpenChange={setArchiving} title={`Archive ${c.name}?`} text="It stops showing in the khaate list and the add form. Its entries stay in every report. If it has no entries it is removed." confirm="Archive" onConfirm={archive} />
+      <ConfirmDialog open={archiving} onOpenChange={setArchiving} title={`Archive ${c.name}?`} text="It will be hidden from category lists and new expense forms. Existing entries remain in reports. If unused, it will be permanently deleted." confirm="Archive" onConfirm={archive} />
       <PayDialog open={!!paying} onOpenChange={(o) => !o && setPaying(null)} party={paying?.party} due={paying?.due} />
     </Page>
   );

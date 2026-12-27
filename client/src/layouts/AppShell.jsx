@@ -28,7 +28,7 @@ function usePinPrompt() {
 
 /**
  * The frame every screen sits in. On a computer: a floating glass top bar and the side navigation. On a phone:
- * a slim top bar and a bottom tab bar with a big + for adding kharcha.
+ * a slim top bar and a bottom tab bar with a quick-add button.
  */
 export function AppShell({ children }) {
   const [collapsed, setCollapsed] = useState(() => {

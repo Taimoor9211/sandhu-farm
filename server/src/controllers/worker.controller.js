@@ -57,7 +57,7 @@ export const remove = asyncHandler(async (req, res) => {
   res.status(204).end();
 });
 
-/** The salaries khaata, made on first use if it was removed somehow. */
+/** The payroll category, created on first use if it does not exist. */
 export async function salaryCategory() {
   return (await Category.findOne({ kind: "salary" })) ?? Category.create({ name: "Salaries", icon: "users", color: "plum", kind: "salary" });
 }
@@ -85,7 +85,7 @@ export const payroll = asyncHandler(async (req, res) => {
   res.json({ month, rows, totals: { due: sum("due"), given: sum("given"), left: sum("left"), advance: sum("advance"), bonus: sum("bonus") } });
 });
 
-/** Gives a worker their salary, an advance or a bonus: written as an entry in the salaries khaata. */
+/** Records a worker's salary, advance, or bonus as a payroll expense. */
 export const pay = asyncHandler(async (req, res) => {
   const w = await Worker.findById(req.params.id);
   if (!w) throw ApiError.notFound();

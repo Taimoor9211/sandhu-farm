@@ -4,8 +4,8 @@ import { ExpenseDialog } from "@/features/expenses/components/ExpenseDialog";
 const EntryContext = createContext(null);
 
 /**
- * The one "add / edit kharcha" window of the app, reachable from anywhere: the top bar, a khaata's page
- * (pre-filled with that khaata), the entries table (to edit).
+ * The shared "add / edit expense" window, reachable from the top bar, a category page
+ * (pre-filled with that category), or an entry table (to edit).
  */
 export function EntryProvider({ children }) {
   const [state, setState] = useState({ open: false });

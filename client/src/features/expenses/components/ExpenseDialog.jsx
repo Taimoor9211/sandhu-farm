@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 const blank = () => ({ category: "", item: "", qty: "", unit: "", rate: "", amount: "", date: today(), party: "", method: "cash", paid: "", note: "", worker: "", salaryMonth: today().slice(0, 7), salaryType: "salary" });
 const num = (v) => (v === "" || v === null || v === undefined ? undefined : Number(v));
 
-/** Adds a kharcha entry, or changes one. Quantity × rate fills the amount; udhaar asks who is owed and what was paid on the day. */
+/** Adds or edits an expense entry, including payment details and any outstanding balance. */
 export function ExpenseDialog({ open, onOpenChange, preset, editing }) {
   const { categories, changed } = useData();
   const [form, setForm] = useState(blank);
@@ -111,11 +111,11 @@ export function ExpenseDialog({ open, onOpenChange, preset, editing }) {
       <DialogContent className="sm:max-w-[680px]">
         <form onSubmit={save} className="space-y-5">
           <DialogHeader className="pt-1 pr-10">
-            <DialogTitle className="text-[20px] font-bold tracking-[-0.02em]">{editing ? "Edit entry" : "Add kharcha"}</DialogTitle>
-            <DialogDescription>{cat ? `Khaata: ${cat.name}${cat.unit ? ` · counted in ${cat.unit}` : ""}` : "Pick the khaata this money went to."}</DialogDescription>
+            <DialogTitle className="text-[20px] font-bold tracking-[-0.02em]">{editing ? "Edit entry" : "Add expense"}</DialogTitle>
+            <DialogDescription>{cat ? `Category: ${cat.name}${cat.unit ? ` · measured in ${cat.unit}` : ""}` : "Select the category for this expense."}</DialogDescription>
           </DialogHeader>
 
-          <Field label="Khaata" error={errors.category}>
+          <Field label="Category" error={errors.category}>
             <div className="grid max-h-44 grid-cols-2 gap-2 overflow-y-auto p-0.5 sm:grid-cols-3">
               {choices.map((c) => {
                 const on = c._id === form.category;
@@ -154,8 +154,8 @@ export function ExpenseDialog({ open, onOpenChange, preset, editing }) {
               <Field label="Type">
                 <SelectInput value={form.salaryType} onValueChange={(salaryType) => set({ salaryType })}>
                   <option value="salary">Salary</option>
-                  <option value="advance">Advance (peshgi)</option>
-                  <option value="bonus">Bonus / Eidi</option>
+                  <option value="advance">Advance</option>
+                  <option value="bonus">Bonus</option>
                 </SelectInput>
               </Field>
             </div>
@@ -164,7 +164,7 @@ export function ExpenseDialog({ open, onOpenChange, preset, editing }) {
           {!salary && (
             <div className="grid gap-3 sm:grid-cols-[1.4fr_0.8fr_0.8fr_0.9fr]">
               <Field label="What (item)" error={errors.item}>
-                <TextInput list="item-suggest" value={form.item} onChange={(e) => set({ item: e.target.value })} placeholder="e.g. Khal binola" />
+                <TextInput list="item-suggest" value={form.item} onChange={(e) => set({ item: e.target.value })} placeholder="e.g. Animal feed" />
                 <datalist id="item-suggest">
                   {suggest.items.map((s) => (
                     <option key={s} value={s} />
@@ -196,7 +196,7 @@ export function ExpenseDialog({ open, onOpenChange, preset, editing }) {
             <Field label="Date" error={errors.date}>
               <TextInput type="date" value={form.date} max={today()} onChange={(e) => set({ date: e.target.value })} required />
             </Field>
-            <Field label={salary ? "Paid to" : "Party / dukaan"} error={errors.party}>
+            <Field label={salary ? "Paid to" : "Payee / supplier"} error={errors.party}>
               <TextInput list="party-suggest" value={form.party} onChange={(e) => set({ party: e.target.value })} invalid={!!errors.party} placeholder="e.g. Rana Feed Store" />
               <datalist id="party-suggest">
                 {suggest.parties.map((s) => (
@@ -237,7 +237,7 @@ export function ExpenseDialog({ open, onOpenChange, preset, editing }) {
                 <TextInput type="number" min="0" step="any" value={form.paid} onChange={(e) => set({ paid: e.target.value })} placeholder="0" />
               </Field>
               <p className="pb-6 text-[13px]">
-                Udhaar left: <strong className="text-wheat-700 tabular-nums dark:text-wheat-300">{rs(due)}</strong>
+                Balance due: <strong className="text-wheat-700 tabular-nums dark:text-wheat-300">{rs(due)}</strong>
                 {form.party ? <span className="text-muted-foreground"> to {form.party}</span> : null}
               </p>
             </div>

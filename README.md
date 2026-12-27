@@ -1,7 +1,7 @@
 # Sandhu Farm · Expense Management (MERN)
 
-Farm / dera ka poora hisaab: custom **khaate** (categories), rozana kharcha with quantity × rate,
-**udhaar** per party, and **workers & salary** (advance / bonus).
+Farm expense management with custom **categories**, daily expenses using quantity × rate,
+**supplier balances**, and **worker payroll** (salary, advance, and bonus).
 Built the same way as Spice Route POS: `client/` (React 19 + Vite + Tailwind 4), `server/` (Express 5 + MongoDB),
 `api/` for a single Vercel deploy.
 
@@ -18,7 +18,7 @@ cd client && npm install && npm run dev      # app on http://localhost:5174 (no 
 ```
 
 The first time it asks you to **create your farm account** (owner name, farm name, email, password and a lock PIN).
-A new farm starts empty; create your own khaate before adding expenses.
+A new farm starts empty; create categories before adding expenses.
 On an existing install, **Create account** makes a separate farm workspace; each workspace has isolated users, settings and records.
 Email addresses are unique across this deployment.
 
@@ -29,13 +29,13 @@ To use MongoDB Atlas instead, fill `MONGODB_URI` (or the USER / PASSWORD / HOST 
 
 | Screen | What it does |
 | --- | --- |
-| Dashboard | Today, this month vs last, udhaar left, salaries, 6-month chart, quick add per khaata |
-| Khaate | Every category as a card; **make your own** with icon, colour, unit (bori, litre, kg…) and budget |
-| Khaata page | Click a khaata: all-time / month / year / date-range totals, total bori bought, average rate, "bought every N days", parties, 12-month chart and **every entry ever** + CSV |
-| Rozana kharcha | All entries day by day; filter by month, khaata, payment, search; CSV export |
-| Udhaar | Who is owed how much; pay a party and the oldest entries are cleared first |
-| Workers & salary | Workers with monthly salary; give salary, advance (peshgi) or bonus; who is paid / partly / not paid |
-| Settings | My profile and picture, farm details, people (owner / manager / viewer), lock PIN and auto-lock time, offline sync, archived khaate |
+| Dashboard | Daily and monthly totals, outstanding balances, payroll, six-month chart, and quick expense entry |
+| Categories | Category cards with custom icons, colors, units, and budgets |
+| Category details | Lifetime, monthly, yearly, and date-range totals; average rate and interval; suppliers; 12-month chart; full entry history and CSV export |
+| Expenses | Daily entries with month, category, payment, and search filters; CSV export |
+| Payables | Outstanding balances by supplier; payments apply to the oldest entries first |
+| Workers & payroll | Monthly salaries, advances, bonuses, and payment status |
+| Settings | Profile, farm details, users and roles, lock PIN, auto-lock, offline sync, and archived categories |
 
 ## Sign-in, lock screen and offline
 
@@ -43,14 +43,14 @@ To use MongoDB Atlas instead, fill `MONGODB_URI` (or the USER / PASSWORD / HOST 
   (`JWT_EXPIRES=10h` in `server/.env`). The farm owner can set or reset a person's password in Settings › People.
 - **Lock screen:** after password sign-in the app can lock with a 4-digit PIN. The PIN only unlocks an active session; it cannot sign in after logout. It locks itself after 5 minutes of no use
   (1 / 5 / 15 / 30 / never, in Settings), or from the account menu with *Lock now*. Five wrong PINs end the session.
-- **Offline:** every screen keeps a copy of what it last showed. Entries, payments, salaries, khaate and workers added
+- **Offline:** every screen keeps a copy of what it last showed. Entries, payments, salaries, categories, and workers added
   without internet are saved on the phone (orange "Saved on this phone" card, pill at the bottom) and sent to the server
   by themselves when the internet is back. Each one carries an Idempotency-Key, so nothing is ever written twice.
   A still-active signed-in session and its lock PIN can continue working offline; signing in after logout needs internet.
 - **Install on a phone:** open the app in Chrome and choose *Add to Home screen*. Opening the app itself without internet
   needs the built app served over **HTTPS** (e.g. a Vercel deploy with MongoDB Atlas) or on `localhost`;
   a phone opening the computer's `http://192.168.x.x:5050` gets everything except opening the app with no connection.
-- **Mobile first:** bottom tab bar with a big **+** for adding kharcha, card lists instead of tables, 16px fields (no iOS zoom),
+- **Mobile first:** bottom tab bar with a quick-add button, card lists instead of tables, 16px fields (no iOS zoom),
   safe-area spacing for notched phones.
 
 ## Tests

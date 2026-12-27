@@ -25,11 +25,11 @@ const SettingsPage = screen(() => import("./features/settings/SettingsPage"), "S
 /** Every signed-in screen: its address, browser tab title and component. */
 const SCREENS = [
   { path: "/", title: "Sandhu Farm", element: <DashboardPage /> },
-  { path: "/categories", title: "Khaate · Sandhu Farm", element: <CategoriesPage /> },
-  { path: "/categories/:id", title: "Khaata · Sandhu Farm", element: <CategoryDetailPage /> },
-  { path: "/expenses", title: "Rozana kharcha · Sandhu Farm", element: <ExpensesPage /> },
-  { path: "/parties", title: "Udhaar · Sandhu Farm", element: <PartiesPage /> },
-  { path: "/workers", title: "Workers & salary · Sandhu Farm", element: <WorkersPage /> },
+  { path: "/categories", title: "Categories · Sandhu Farm", element: <CategoriesPage /> },
+  { path: "/categories/:id", title: "Category · Sandhu Farm", element: <CategoryDetailPage /> },
+  { path: "/expenses", title: "Expenses · Sandhu Farm", element: <ExpensesPage /> },
+  { path: "/parties", title: "Payables · Sandhu Farm", element: <PartiesPage /> },
+  { path: "/workers", title: "Workers & Payroll · Sandhu Farm", element: <WorkersPage /> },
   { path: "/settings", title: "Settings · Sandhu Farm", element: <SettingsPage /> },
 ];
 

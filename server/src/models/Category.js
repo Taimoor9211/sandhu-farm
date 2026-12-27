@@ -2,15 +2,13 @@ import mongoose from "mongoose";
 import { tenantPlugin } from "../utils/tenant.js";
 
 /**
- * A khaata: one kind of spending the farm keeps an account of (khal, diesel, khaad, bijli...).
- * `unit` is what it is counted in ("bori", "litre", "kg"); entries then carry a quantity and a rate.
- * `kind: "salary"` marks the one khaata salaries and advances are written in.
+ * An expense category with an optional measurement unit and budget.
+ * `kind: "salary"` identifies the category used for payroll entries.
  */
 const schema = new mongoose.Schema(
   {
     farmId: { type: mongoose.Schema.Types.ObjectId, required: true },
     name: { type: String, required: true, trim: true, maxlength: 60 },
-    urdu: { type: String, trim: true, maxlength: 60 },
     icon: { type: String, default: "wallet" },
     color: { type: String, default: "fern" },
     unit: { type: String, trim: true, default: "" },

@@ -23,8 +23,7 @@ function PartyEntries({ name }) {
 }
 
 /**
- * Udhaar: every dukaan and person the farm buys from, what it cost in all, what is paid and what is
- * still owed. Pay a party in one go and the oldest entries are cleared first.
+ * Payees, recorded purchases, payments, and outstanding balances.
  */
 export function PartiesPage() {
   const { canWrite } = useAuth();
@@ -57,9 +56,9 @@ export function PartiesPage() {
 
   return (
     <Page>
-      <PageHeader title="Udhaar" description="Who the farm owes, and everyone it has bought from.">
+      <PageHeader title="Payables" description="Review suppliers, payment history, and outstanding balances.">
         <FilterSection
-          search={<SearchInput value={q} onChange={setQ} placeholder="Find a party…" className="w-full min-w-0" />}
+          search={<SearchInput value={q} onChange={setQ} placeholder="Search payees…" className="w-full min-w-0" />}
           tabs={
             <Segmented
               stretch
@@ -67,7 +66,7 @@ export function PartiesPage() {
               onChange={setShow}
               options={[
                 { value: "due", label: "Owed money", count: owing.length },
-                { value: "all", label: "All parties", count: all.length },
+                { value: "all", label: "All payees", count: all.length },
               ]}
             />
           }
@@ -77,10 +76,10 @@ export function PartiesPage() {
       </PageHeader>
 
       <StatRow>
-        <StatCard value={rsShort(totalDue)} label="Total udhaar left" note={rs(totalDue)} icon={HandCoins} tone="wheat" />
-        <StatCard value={owing.length} label="Parties owed" note={owing[0] ? `Most: ${owing[0].name}` : "Nobody"} icon={Users} tone="rose" delay={0.05} />
-        <StatCard value={all.length} label="Parties in all" note="Dukaanein, pumps, workers" icon={Store} tone="sky" delay={0.1} />
-        <StatCard value={rsShort(all.reduce((s, p) => s + p.total, 0))} label="Bought from parties" note="All time" icon={Wallet} tone="fern" delay={0.15} />
+        <StatCard value={rsShort(totalDue)} label="Total amount due" note={rs(totalDue)} icon={HandCoins} tone="wheat" />
+        <StatCard value={owing.length} label="Payees with balances" note={owing[0] ? `Largest: ${owing[0].name}` : "None"} icon={Users} tone="rose" delay={0.05} />
+        <StatCard value={all.length} label="All payees" note="Suppliers and workers" icon={Store} tone="sky" delay={0.1} />
+        <StatCard value={rsShort(all.reduce((s, p) => s + p.total, 0))} label="Recorded purchases" note="All time" icon={Wallet} tone="fern" delay={0.15} />
       </StatRow>
 
       <Card className="p-0">
@@ -128,7 +127,7 @@ export function PartiesPage() {
             })}
           </ul>
         ) : (
-          <EmptyState icon={HandCoins} title={q ? "No matching parties" : show === "due" ? "No udhaar left" : "No parties yet"} text={q ? "Try another search." : show === "due" ? "Every party has been paid in full. Shabash!" : "Write a party name on an entry and it shows up here."} />
+          <EmptyState icon={HandCoins} title={q ? "No matching payees" : show === "due" ? "No outstanding balances" : "No payees yet"} text={q ? "Try a different search." : show === "due" ? "All balances are paid." : "Add a payee to an expense to see it here."} />
         )}
       </Card>
       <PayDialog open={!!paying} onOpenChange={(o) => !o && setPaying(null)} party={paying?.name} due={paying?.due} />

@@ -51,7 +51,7 @@ export const schemas = {
 
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const POPULATE = [
-  { path: "category", select: "name urdu icon color unit kind" },
+  { path: "category", select: "name icon color unit kind" },
   { path: "worker", select: "name role" },
 ];
 
@@ -71,7 +71,7 @@ function filterOf(q) {
   return f;
 }
 
-/** Entries, newest first, with the sum of everything that matches (not only this page). */
+/** Entries, newest first, with totals for all matching records. */
 export const list = asyncHandler(async (req, res) => {
   const q = req.query;
   const filter = filterOf(q);
@@ -98,11 +98,11 @@ export const get = asyncHandler(async (req, res) => {
   res.json(doc);
 });
 
-/** Fills in what follows from the rest: the amount from qty × rate, the unit from the khaata, what has been paid. */
+/** Derives entry fields and validates category, worker, and payment relationships. */
 async function normalise(body, existing) {
   const merged = { ...(existing?.toObject() ?? {}), ...body };
   const cat = await Category.findById(merged.category).lean();
-  if (!cat) throw ApiError.badRequest("Pick a khaata", [{ field: "category", message: "Pick a khaata" }]);
+  if (!cat) throw ApiError.badRequest("Select a category", [{ field: "category", message: "Select a category" }]);
   if (body.unit === undefined && !existing) body.unit = cat.unit || undefined;
   if (cat.kind === "salary") {
     if (!merged.worker) throw ApiError.badRequest("Pick the worker", [{ field: "worker", message: "Pick the worker" }]);
@@ -115,11 +115,11 @@ async function normalise(body, existing) {
   const amount = body.amount ?? merged.amount;
   const paidSoFar = (existing?.payments ?? []).reduce((s, p) => s + p.amount, 0);
   if (body.paid === undefined) {
-    // cash, bank and the rest are paid in full; udhaar starts with whatever was handed over on the day
+    // Non-credit methods are paid in full; credit starts with the amount paid at purchase.
     if (!existing || body.amount !== undefined || body.method !== undefined) body.paid = method === "credit" ? Math.min(amount, paidSoFar) : amount;
   }
   if (body.paid !== undefined && body.paid > amount) throw ApiError.badRequest("Paid cannot be more than the amount", [{ field: "paid", message: "More than the amount" }]);
-  if (method === "credit" && !merged.party) throw ApiError.badRequest("Write whose udhaar this is", [{ field: "party", message: "Who is owed?" }]);
+  if (method === "credit" && !merged.party) throw ApiError.badRequest("Enter the supplier for this credit purchase", [{ field: "party", message: "Enter a supplier" }]);
   return body;
 }
 
@@ -150,7 +150,7 @@ export const remove = asyncHandler(async (req, res) => {
   res.status(204).end();
 });
 
-/** Pays off some or all of an udhaar entry. */
+/** Records a partial or full payment against a credit entry. */
 export const pay = asyncHandler(async (req, res) => {
   const doc = await Expense.findById(req.params.id);
   if (!doc) throw ApiError.notFound();
@@ -164,8 +164,7 @@ export const pay = asyncHandler(async (req, res) => {
 });
 
 /**
- * Pays a party's udhaar oldest-first across all their entries: what a farmer does when he settles
- * with the khal wala at the end of the month.
+ * Applies a payee payment to outstanding entries, oldest first.
  */
 export const settleParty = asyncHandler(async (req, res) => {
   const party = String(req.params.party);

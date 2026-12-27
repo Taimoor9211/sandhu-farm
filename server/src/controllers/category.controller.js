@@ -7,8 +7,7 @@ import { asyncHandler } from "../utils/asyncHandler.js";
 import { DAY, monthRange, shiftMonth, today } from "../utils/dates.js";
 
 const fields = {
-  name: z.string().trim().min(1, "Give the khaata a name").max(60),
-  urdu: z.string().trim().max(60).optional(),
+  name: z.string().trim().min(1, "Enter a category name").max(60),
   icon: z.string().trim().max(30).optional(),
   color: z.string().trim().max(20).optional(),
   unit: z.string().trim().max(20).optional(),
@@ -24,12 +23,12 @@ export const schemas = {
   summary: z.object({ from: z.string().regex(DAY).optional(), to: z.string().regex(DAY).optional() }),
 };
 
-/** Every khaata with its running totals: this month, all time, how many entries and the last one. */
+/** Every category with monthly and lifetime totals and its latest entry. */
 export const list = asyncHandler(async (req, res) => {
   const month = today().slice(0, 7);
   const filter = req.query.archived === "true" ? {} : { archived: { $ne: true } };
   const [cats, stats] = await Promise.all([
-    Category.find(filter).sort({ order: 1, name: 1 }).lean(),
+    Category.find(filter).select("-urdu").sort({ order: 1, name: 1 }).lean(),
     Expense.aggregate([
       {
         $group: {
@@ -51,8 +50,8 @@ export const list = asyncHandler(async (req, res) => {
 });
 
 export const get = asyncHandler(async (req, res) => {
-  const cat = await Category.findById(req.params.id).lean();
-  if (!cat) throw ApiError.notFound("That khaata does not exist");
+  const cat = await Category.findById(req.params.id).select("-urdu").lean();
+  if (!cat) throw ApiError.notFound("That category does not exist");
   res.json(cat);
 });
 
@@ -69,11 +68,11 @@ export const update = asyncHandler(async (req, res) => {
   res.json(cat);
 });
 
-/** A khaata with entries is archived instead, so its history is never lost. */
+/** A category with entries is archived to preserve its history. */
 export const remove = asyncHandler(async (req, res) => {
   const cat = await Category.findById(req.params.id);
   if (!cat) throw ApiError.notFound();
-  if (cat.kind === "salary") throw ApiError.badRequest("The salaries khaata is needed for payroll and cannot be removed");
+  if (cat.kind === "salary") throw ApiError.badRequest("The payroll category cannot be removed");
   const used = await Expense.exists({ category: cat._id });
   if (used) {
     cat.archived = true;
@@ -85,13 +84,11 @@ export const remove = asyncHandler(async (req, res) => {
 });
 
 /**
- * Everything about one khaata over a period (all time when no dates are given): the totals, how much was
- * bought and at what rates, each of the last 12 months, the parties it was bought from and the gaps between
- * purchases ("next bori after how many days").
+ * Category totals, quantities, supplier history, monthly trends, and purchase intervals.
  */
 export const summary = asyncHandler(async (req, res) => {
-  const cat = await Category.findById(req.params.id).lean();
-  if (!cat) throw ApiError.notFound("That khaata does not exist");
+  const cat = await Category.findById(req.params.id).select("-urdu").lean();
+  if (!cat) throw ApiError.notFound("That category does not exist");
   const { from, to } = req.query;
   const match = { category: new mongoose.Types.ObjectId(String(cat._id)) };
   if (from || to) match.date = { ...(from && { $gte: from }), ...(to && { $lte: to }) };

@@ -1,4 +1,4 @@
-/** Toran: a string of marigold (genda) flowers and mango leaves across the top, like on a dera's door. */
+/** A decorative strand of marigold flowers and mango leaves. */
 export function Toran() {
   return (
     <div aria-hidden="true" className="farm-toran">

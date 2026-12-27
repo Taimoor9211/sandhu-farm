@@ -84,7 +84,7 @@ export function Topbar({ className }) {
         {canWrite && (
           <button type="button" onClick={() => openEntry()} className="hidden h-10 items-center gap-2 rounded-full bg-primary-gradient px-3 md:flex text-[14px] font-semibold text-white shadow-[0_8px_18px_-10px_var(--color-fern-600)] transition hover:brightness-105 sm:px-[18px]">
             <Plus className="size-[18px]" strokeWidth={2.4} />
-            <span>Add kharcha</span>
+            <span>Add expense</span>
           </button>
         )}
         <span className="mx-1 hidden h-8 w-px bg-border md:block" />

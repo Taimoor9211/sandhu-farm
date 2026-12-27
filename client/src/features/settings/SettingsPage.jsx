@@ -408,13 +408,13 @@ function ArchivedCard() {
   if (!archived.length) return null;
   const restore = async (c) => {
     await api.patch(`/categories/${c._id}`, { archived: false });
-    toast.success(`${c.name} is back in khaate`);
+    toast.success(`${c.name} restored to Categories`);
     changed();
     reload();
   };
   return (
     <Card>
-      <CardTitle title="Archived khaate" hint="Hidden from lists; their entries still count in reports" />
+      <CardTitle title="Archived categories" hint="Hidden from lists; existing entries remain in reports" />
       <ul className="divide-y divide-border">
         {archived.map((c) => (
           <li key={c._id} className="flex items-center gap-3 py-2.5">
@@ -437,7 +437,7 @@ const SETTINGS_SECTIONS = [
   { value: "data", title: "Offline & Data" },
 ];
 
-/** Settings: personal and farm details, people, app lock, archived khaate and offline sync. */
+/** Settings for profile, farm details, users, app lock, archived categories, and offline sync. */
 export function SettingsPage() {
   const { isOwner, canWrite } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();

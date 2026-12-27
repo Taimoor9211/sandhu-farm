@@ -43,7 +43,7 @@ export function EmptyState({ icon: Icon, title, text, action, className }) {
   );
 }
 
-/** The khaata's icon on its own colour tile. */
+/** A category icon on its colored tile. */
 export function CategoryIcon({ category, size = "md", className }) {
   const c = colorOf(category?.color);
   const dims = { sm: "size-8 rounded-xl [&_svg]:size-4", md: "size-10 rounded-2xl [&_svg]:size-5", lg: "size-14 rounded-[20px] [&_svg]:size-7" }[size];

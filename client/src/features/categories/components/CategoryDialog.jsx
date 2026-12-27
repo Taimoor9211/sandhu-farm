@@ -10,9 +10,9 @@ import { send } from "@/lib/offlineQueue";
 import { COLORS, ICONS, UNITS } from "@/lib/palette";
 import { cn } from "@/lib/utils";
 
-const blank = { name: "", urdu: "", icon: "wallet", color: "fern", unit: "", budget: "", description: "" };
+const blank = { name: "", icon: "wallet", color: "fern", unit: "", budget: "", description: "" };
 
-/** Makes a new khaata, or changes one: its name, what it is counted in, its icon and colour, a monthly budget. */
+/** Creates or edits an expense category. */
 export function CategoryDialog({ open, onOpenChange, editing, onSaved }) {
   const { changed } = useData();
   const [form, setForm] = useState(blank);
@@ -29,16 +29,16 @@ export function CategoryDialog({ open, onOpenChange, editing, onSaved }) {
   const save = async (e) => {
     e.preventDefault();
     setBusy(true);
-    const body = { name: form.name, urdu: form.urdu || undefined, icon: form.icon, color: form.color, unit: form.unit, budget: Number(form.budget) || 0, description: form.description || undefined };
+    const body = { name: form.name, icon: form.icon, color: form.color, unit: form.unit, budget: Number(form.budget) || 0, description: form.description || undefined };
     try {
       const meta = { kind: "category", title: body.name };
       const saved = editing ? await send("PATCH", `/categories/${editing._id}`, body, meta) : await send("POST", "/categories", body, meta);
-      toast.success(saved?.queued ? `"${body.name}" saved on this phone; it syncs when online` : editing ? "Khaata updated" : `Khaata "${saved.name}" created`);
+      toast.success(saved?.queued ? `"${body.name}" saved on this device; it will sync when online` : editing ? "Category updated" : `Category "${saved.name}" created`);
       changed();
       onSaved?.(saved);
       onOpenChange(false);
     } catch (err) {
-      setErrors(err.status === 409 ? { name: "A khaata with this name already exists" } : (err.fields ?? {}));
+      setErrors(err.status === 409 ? { name: "A category with this name already exists" } : (err.fields ?? {}));
       if (err.status !== 409) toast.error(err.message);
     } finally {
       setBusy(false);
@@ -53,19 +53,16 @@ export function CategoryDialog({ open, onOpenChange, editing, onSaved }) {
             <div className="flex items-center gap-3">
               <CategoryIcon category={form} size="lg" />
               <div>
-                <DialogTitle className="text-[20px] font-bold">{editing ? "Edit khaata" : "New khaata"}</DialogTitle>
-                <DialogDescription>Any kind of spending you want to keep a separate hisaab of.</DialogDescription>
+                <DialogTitle className="text-[20px] font-bold">{editing ? "Edit category" : "New category"}</DialogTitle>
+                <DialogDescription>Create a category to organize farm expenses.</DialogDescription>
               </div>
             </div>
           </DialogHeader>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Name" error={errors.name}>
-              <TextInput value={form.name} onChange={(e) => set({ name: e.target.value })} placeholder="e.g. Bhoosa, Tubewell, Bhains" invalid={!!errors.name} required autoFocus />
+              <TextInput value={form.name} onChange={(e) => set({ name: e.target.value })} placeholder="e.g. Feed, Fuel, Veterinary care" invalid={!!errors.name} required autoFocus />
             </Field>
-            <Field label="Name in Urdu (optional)">
-              <TextInput dir="rtl" value={form.urdu} onChange={(e) => set({ urdu: e.target.value })} placeholder="بھوسہ" />
-            </Field>
-            <Field label="Counted in" hint="Bori, litre, kg… leave empty for plain money">
+            <Field label="Unit" hint="For example, bag, litre, or kg. Leave blank for currency only.">
               <SelectInput value={form.unit} onValueChange={(unit) => set({ unit })}>
                 {[...new Set([...UNITS, form.unit])].map((u) => (
                   <option key={u} value={u}>
@@ -74,7 +71,7 @@ export function CategoryDialog({ open, onOpenChange, editing, onSaved }) {
                 ))}
               </SelectInput>
             </Field>
-            <Field label="Monthly budget (Rs, optional)" hint="You will see how much of it is used">
+            <Field label="Monthly budget (Rs, optional)" hint="Track spending against this amount.">
               <TextInput type="number" min="0" value={form.budget} onChange={(e) => set({ budget: e.target.value })} placeholder="0" />
             </Field>
           </div>
@@ -95,14 +92,14 @@ export function CategoryDialog({ open, onOpenChange, editing, onSaved }) {
             </div>
           </Field>
           <Field label="Description">
-            <TextArea value={form.description} onChange={(e) => set({ description: e.target.value })} className="min-h-14" placeholder="What goes in this khaata" />
+            <TextArea value={form.description} onChange={(e) => set({ description: e.target.value })} className="min-h-14" placeholder="What expenses belong in this category?" />
           </Field>
           <DialogFooter>
             <Button type="button" variant="outline" size="md" onClick={() => onOpenChange(false)}>
               Cancel
             </Button>
             <Button type="submit" size="md" disabled={busy}>
-              {editing ? "Save changes" : "Create khaata"}
+              {editing ? "Save changes" : "Create category"}
             </Button>
           </DialogFooter>
         </form>

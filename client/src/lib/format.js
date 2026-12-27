@@ -20,7 +20,7 @@ export const qtyText = (qty, unit) => (qty ? `${Number(qty.toFixed(2)).toLocaleS
 
 export const pctChange = (current, previous) => (previous ? ((current - previous) / previous) * 100 : null);
 
-export const METHOD_LABEL = { cash: "Cash", bank: "Bank", jazzcash: "JazzCash", easypaisa: "Easypaisa", cheque: "Cheque", credit: "Udhaar" };
+export const METHOD_LABEL = { cash: "Cash", bank: "Bank", jazzcash: "JazzCash", easypaisa: "Easypaisa", cheque: "Cheque", credit: "Credit" };
 export const ROLE_LABEL = { owner: "Owner", manager: "Manager", viewer: "Viewer" };
 
 /** "1 entry", "12 entries". */

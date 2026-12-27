@@ -8,9 +8,9 @@ import { rs, rsShort } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 const RESULT_TYPES = {
-  category: { label: "Khaata", icon: BookOpen },
-  expense: { label: "Kharcha", icon: Receipt },
-  party: { label: "Party", icon: Store },
+  category: { label: "Category", icon: BookOpen },
+  expense: { label: "Expense", icon: Receipt },
+  party: { label: "Payee", icon: Store },
   worker: { label: "Worker", icon: Users },
 };
 
@@ -52,13 +52,13 @@ export function GlobalSearch({ className }) {
         if (controller.signal.aborted) return;
 
         const categoryResults = categories
-          .filter((category) => includesTerm([category.name, category.urdu, category.description], term))
+          .filter((category) => includesTerm([category.name, category.description], term))
           .slice(0, 4)
           .map((category) => ({
             id: `category-${category._id}`,
             type: "category",
             title: category.name,
-            subtitle: "Open khaata",
+            subtitle: "Open category",
             to: `/categories/${category._id}`,
           }));
         const expenseResults = (expenses.items ?? []).slice(0, 4).map((expense) => ({
@@ -179,7 +179,7 @@ export function GlobalSearch({ className }) {
               );
             })
           ) : (
-            <p className="px-3 py-3 text-[13px] text-muted-foreground">No matching khaate, expenses, parties, or workers.</p>
+            <p className="px-3 py-3 text-[13px] text-muted-foreground">No matching categories, expenses, payees, or workers.</p>
           )}
         </div>
       )}

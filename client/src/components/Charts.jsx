@@ -75,7 +75,7 @@ export function BarChart({ data, height = 200, highlight, labelEvery = 1, format
 
 /**
  * Shares of a whole as a ranked list: name, amount and a thin bar of its share. Each row carries its
- * khaata's own colour dot for identity; the bar length carries the size.
+ * category's color dot for identity; the bar length carries the value.
  */
 export function ShareList({ rows, total, onPick, empty = "Nothing yet" }) {
   if (!rows.length) return <p className="py-8 text-center text-[13px] text-muted-foreground">{empty}</p>;

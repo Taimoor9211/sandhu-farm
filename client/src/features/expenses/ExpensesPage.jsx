@@ -22,7 +22,7 @@ import { ExpenseTable } from "./components/ExpenseTable";
 
 const PAGE = 100;
 
-/** Rozana kharcha: every entry, day by day, with filters for the month, khaata, how it was paid and a search. */
+/** Expense entries with date, category, payment, and text filters. */
 export function ExpensesPage() {
   const { categories } = useData();
   const { canWrite } = useAuth();
@@ -52,8 +52,8 @@ export function ExpensesPage() {
   const exportCsv = async () => {
     const all = await api.get("/expenses", { ...params, limit: 1000 });
     downloadCsv(
-      `kharcha-${scope === "month" ? month : scope}`,
-      ["Date", "Khaata", "Item", "Qty", "Unit", "Rate", "Amount", "Paid", "Due", "Party", "Paid by", "Note"],
+      `expenses-${scope === "month" ? month : scope}`,
+      ["Date", "Category", "Item", "Qty", "Unit", "Rate", "Amount", "Paid", "Due", "Payee", "Payment method", "Note"],
       all.items.map((e) => [e.date, e.category?.name, e.item, e.qty, e.unit, e.rate, e.amount, e.paid, e.amount - e.paid, e.party, METHOD_LABEL[e.method], e.note]),
     );
   };
@@ -74,8 +74,8 @@ export function ExpensesPage() {
   return (
     <Page>
       <PageHeader
-        title="Rozana kharcha"
-        description="Every entry, day by day. Tap a khaata name to open its whole history."
+        title="Expenses"
+        description="Review expenses by date, category, payment method, or search term."
         actions={
           <>
             <Button variant="outline" size="md" onClick={exportCsv} disabled={!data?.total} className="max-sm:h-9 max-sm:px-3 max-sm:text-[13px]">
@@ -83,7 +83,7 @@ export function ExpensesPage() {
             </Button>
             {canWrite && (
               <Button size="md" className="max-md:hidden" onClick={() => openEntry({ category: category || undefined })}>
-                <Plus /> Add kharcha
+                <Plus /> Add expense
               </Button>
             )}
           </>
@@ -95,7 +95,7 @@ export function ExpensesPage() {
             <div className="grid w-full min-w-0 grid-cols-2 items-center gap-2 sm:flex sm:w-auto sm:flex-wrap">
               {scope === "month" && <MonthPicker value={month} onChange={setMonth} className="col-span-2 w-full justify-between sm:w-[11.5rem]" />}
               <SelectInput value={category} onValueChange={setCategory} className="h-10 w-full min-w-0 rounded-full bg-card/80 sm:w-44">
-                <option value="">All khaate</option>
+                <option value="">All categories</option>
                 {categories.map((c) => (
                   <option key={c._id} value={c._id}>
                     {c.name}
@@ -122,7 +122,7 @@ export function ExpensesPage() {
               options={[
                 { value: "month", label: "By month" },
                 { value: "all", label: "All time" },
-                { value: "due", label: "Udhaar left" },
+                { value: "due", label: "Amount due" },
               ]}
             />
           }
@@ -133,9 +133,9 @@ export function ExpensesPage() {
 
       <StatRow>
         <StatCard value={rsShort(sum.total)} label={scope === "month" ? `Spent in ${monthName(month)}` : "Total of these entries"} note={rs(sum.total)} icon={Wallet} tone="fern" />
-        <StatCard value={fmt(data?.total ?? 0)} label="Entries" note={category ? categories.find((c) => c._id === category)?.name : "All khaate"} icon={Receipt} tone="sky" delay={0.05} />
+        <StatCard value={fmt(data?.total ?? 0)} label="Entries" note={category ? categories.find((c) => c._id === category)?.name : "All categories"} icon={Receipt} tone="sky" delay={0.05} />
         <StatCard value={rsShort(sum.paid ?? 0)} label="Paid already" note="Cash, bank and wallets" icon={Scale} tone="plum" delay={0.1} />
-        <StatCard value={rsShort(sum.due)} label="Udhaar left" note={sum.due ? "Still to pay parties" : "Nothing owed"} icon={NotebookPen} tone="wheat" delay={0.15} />
+        <StatCard value={rsShort(sum.due)} label="Amount due" note={sum.due ? "Still to pay suppliers" : "Nothing owed"} icon={NotebookPen} tone="wheat" delay={0.15} />
       </StatRow>
 
       <PendingEntries category={category || undefined} />
@@ -160,8 +160,8 @@ export function ExpensesPage() {
           <EmptyState
             icon={NotebookPen}
             title="No entries here"
-            text={search || category || method ? "Nothing matches these filters." : "Add the first kharcha of this month: khal, diesel, bijli, anything."}
-            action={canWrite && <Button size="md" onClick={() => openEntry()}><Plus /> Add kharcha</Button>}
+            text={search || category || method ? "Nothing matches these filters." : "Add your first expense to get started."}
+            action={canWrite && <Button size="md" onClick={() => openEntry()}><Plus /> Add expense</Button>}
           />
         )}
       </Card>

@@ -10,7 +10,7 @@ import { Logo } from "./Topbar";
 
 const TAB = "flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-1 text-[10.5px] font-semibold transition-colors active:scale-95";
 
-/** Phones only: the four places used most, and a big + in the middle for adding kharcha with one thumb. */
+/** Phone navigation for the most-used screens and quick expense entry. */
 export function BottomBar() {
   const [more, setMore] = useState(false);
   const { canWrite } = useAuth();
@@ -32,17 +32,17 @@ export function BottomBar() {
       <nav aria-label="Main" className="glass fixed inset-x-0 bottom-0 z-30 flex h-(--bottom-bar) items-start rounded-t-3xl border-t border-border/60 px-1 pb-[env(safe-area-inset-bottom)] md:hidden print:hidden">
         <div className="flex h-[4.25rem] w-full items-center">
           {link("/", LayoutGrid, "Home", true)}
-          {link("/categories", BookOpenText, "Khaate")}
+          {link("/categories", BookOpenText, "Categories")}
           <div className="flex flex-1 justify-center">
             {canWrite ? (
-              <button type="button" onClick={() => openEntry()} aria-label="Add kharcha" className="-mt-7 grid size-[3.6rem] place-items-center rounded-full bg-primary-gradient text-white shadow-[0_12px_24px_-10px_var(--color-fern-600)] ring-[5px] ring-background transition active:scale-90">
+              <button type="button" onClick={() => openEntry()} aria-label="Add expense" className="-mt-7 grid size-[3.6rem] place-items-center rounded-full bg-primary-gradient text-white shadow-[0_12px_24px_-10px_var(--color-fern-600)] ring-[5px] ring-background transition active:scale-90">
                 <Plus className="size-7" strokeWidth={2.4} />
               </button>
             ) : (
               <span />
             )}
           </div>
-          {link("/expenses", NotebookPen, "Kharcha")}
+          {link("/expenses", NotebookPen, "Expenses")}
           <button type="button" onClick={() => setMore(true)} className={cn(TAB, "text-muted-foreground")}>
             <span className="grid h-7 w-12 place-items-center rounded-full">
               <Menu className="size-[20px]" strokeWidth={1.9} />

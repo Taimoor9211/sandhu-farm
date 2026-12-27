@@ -107,7 +107,7 @@ export async function flush() {
     save();
   }
   if (sent) {
-    toast.success(`${sent} offline ${sent === 1 ? "entry" : "entries"} synced`, { description: failed.length ? `${failed.length} could not be synced: see Rozana kharcha.` : "Everything is up to date." });
+    toast.success(`${sent} offline ${sent === 1 ? "entry" : "entries"} synced`, { description: failed.length ? `${failed.length} could not be synced. Review them on the Expenses page.` : "Everything is up to date." });
     window.dispatchEvent(new Event("sandhu-farm:synced"));
   } else if (failed.length) {
     window.dispatchEvent(new Event("sandhu-farm:synced"));
