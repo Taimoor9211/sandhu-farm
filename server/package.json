@@ -11,8 +11,7 @@
     "dev": "nodemon src/index.js",
     "start": "node src/index.js",
     "test": "vitest run",
-    "admin:create": "node scripts/createAdmin.js",
-    "seed:demo": "node scripts/seedDemo.js"
+    "admin:create": "node scripts/createAdmin.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

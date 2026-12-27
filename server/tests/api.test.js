@@ -10,7 +10,7 @@ beforeEach(resetDb);
 const month = today().slice(0, 7);
 
 describe("auth", () => {
-  it("sets up the owner once with a PIN and starting khaate", async () => {
+  it("sets up the owner once with a PIN and no sample khaate", async () => {
     expect((await api().get("/api/auth/status")).body.needsSetup).toBe(true);
     const h = await setupOwner();
     expect((await api().get("/api/auth/status")).body).toMatchObject({ needsSetup: false, needsPinSetup: false });
@@ -19,8 +19,7 @@ describe("auth", () => {
     expect(login.body.user.email).toBe("owner@farm.pk");
     expect((await api().post("/api/auth/login").send({ email: "owner@farm.pk", password: "wrong-password" })).status).toBe(401);
     const cats = await api().get("/api/categories").set(h);
-    expect(cats.body.items.length).toBeGreaterThan(5);
-    expect(cats.body.items.some((c) => c.kind === "salary")).toBe(true);
+    expect(cats.body.items).toEqual([]);
   });
 
   it("lets an existing owner set their first PIN when another person already has one", async () => {
@@ -128,10 +127,11 @@ describe("khaate and entries", () => {
 
   it("tracks udhaar by party and settles it oldest first", async () => {
     const h = await setupOwner();
-    const cat = (await api().get("/api/categories").set(h)).body.items.find((c) => c.name === "Khaad");
-    expect((await api().post("/api/expenses").set(h).send({ category: cat._id, amount: 1000, date: `${month}-01`, method: "credit" })).status).toBe(400);
-    await api().post("/api/expenses").set(h).send({ category: cat._id, amount: 1000, date: `${month}-01`, method: "credit", party: "Kissan Markaz" });
-    const second = await api().post("/api/expenses").set(h).send({ category: cat._id, amount: 2000, date: `${month}-02`, method: "credit", party: "Kissan Markaz", paid: 500 });
+    const cat = await api().post("/api/categories").set(h).send({ name: "Khaad" });
+    expect(cat.status).toBe(201);
+    expect((await api().post("/api/expenses").set(h).send({ category: cat.body._id, amount: 1000, date: `${month}-01`, method: "credit" })).status).toBe(400);
+    await api().post("/api/expenses").set(h).send({ category: cat.body._id, amount: 1000, date: `${month}-01`, method: "credit", party: "Kissan Markaz" });
+    const second = await api().post("/api/expenses").set(h).send({ category: cat.body._id, amount: 2000, date: `${month}-02`, method: "credit", party: "Kissan Markaz", paid: 500 });
     expect(second.body.paid).toBe(500);
     let parties = (await api().get("/api/parties").set(h)).body.items;
     expect(parties[0]).toMatchObject({ name: "Kissan Markaz", total: 3000, due: 2500 });
@@ -145,6 +145,7 @@ describe("khaate and entries", () => {
 describe("salaries and month close", () => {
   it("runs payroll with advances and locks a closed month", async () => {
     const h = await setupOwner();
+    const cat = await api().post("/api/categories").set(h).send({ name: "Farm expense" });
     const w = await api().post("/api/workers").set(h).send({ name: "Muhammad Aslam", role: "Munshi", salary: 30000 });
     await api().post(`/api/workers/${w.body._id}/pay`).set(h).send({ month, type: "advance", amount: 10000, date: `${month}-05` });
     let p = await api().get("/api/workers/payroll").set(h).query({ month });
@@ -157,10 +158,9 @@ describe("salaries and month close", () => {
     expect(r.body).toMatchObject({ total: 30000, salaries: 30000 });
     const closed = await api().post("/api/month-closes").set(h).send({ month });
     expect(closed.status).toBe(201);
-    const cat = (await api().get("/api/categories").set(h)).body.items[0];
-    expect((await api().post("/api/expenses").set(h).send({ category: cat._id, amount: 50, date: `${month}-07` })).status).toBe(409);
+    expect((await api().post("/api/expenses").set(h).send({ category: cat.body._id, amount: 50, date: `${month}-07` })).status).toBe(409);
     expect((await api().delete(`/api/month-closes/${month}`).set(h)).status).toBe(204);
-    expect((await api().post("/api/expenses").set(h).send({ category: cat._id, amount: 50, date: `${month}-07` })).status).toBe(201);
+    expect((await api().post("/api/expenses").set(h).send({ category: cat.body._id, amount: 50, date: `${month}-07` })).status).toBe(201);
   });
 });
 

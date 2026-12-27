@@ -1,11 +1,9 @@
 import mongoose from "mongoose";
 import { z } from "zod";
-import { Category } from "../models/Category.js";
 import { Setting } from "../models/Setting.js";
 import { User } from "../models/User.js";
 import { ApiError } from "../utils/ApiError.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
-import { DEFAULT_CATEGORIES } from "../utils/defaults.js";
 import { ensurePinAvailable } from "../utils/pins.js";
 import { expiryOf, signToken } from "../utils/tokens.js";
 
@@ -56,7 +54,7 @@ export const login = asyncHandler(async (req, res) => {
   res.json(session(user));
 });
 
-/** Creates an isolated farm workspace, its owner, details and starting khaate. */
+/** Creates an isolated, empty farm workspace and its owner. */
 export const setup = asyncHandler(async (req, res) => {
   const { name, email, password, pin, farmName } = req.body;
   if (await User.exists({ email })) throw ApiError.conflict("An account with this email already exists");
@@ -66,7 +64,6 @@ export const setup = asyncHandler(async (req, res) => {
   await user.setPin(pin);
   await user.save();
   await Setting.updateOne({ farmId, key: "farm" }, { $set: { farmId, farmName: farmName || "Sandhu Farm", ownerName: name } }, { upsert: true });
-  await Category.insertMany(DEFAULT_CATEGORIES.map((category, order) => ({ ...category, order, farmId })));
   res.status(201).json(session(user));
 });
 
